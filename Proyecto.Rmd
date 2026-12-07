@@ -9,13 +9,204 @@ knitr::opts_chunk$set(
 	message = FALSE,
 	warning = FALSE
 )
+
+rm(list = ls(all.names = T))
+gc()
+
+### FUNCIONES
+
+# Graficar Series de Tiempo
+
+plot_TS = function(mod, Xt){
+  vals=as.data.frame(mod)           
+  t=time(mod)
+  vals$t=t
+  
+  p=ggplot(vals, aes(x = t, y = x)) +
+  geom_point(size=.75, colour = "darkred") +
+  geom_line(size=.5,colour = "red") +
+  theme_minimal() +
+  labs(x = expression(t), y = Xt)
+  return(p)
+}
+
+# Graficasr ACF y PACF
+
+plot_acf =function(mod, h, n){
+  acf_ts = acf(mod,lag.max=h,plot=F)
+  lag = acf_ts$lag[,1,]
+  val = acf_ts$acf[,1,]
+  u = rep(1.96/sqrt(n),h)
+  l = -u
+  acf_df = data.frame(lag,val,u,l)  
+
+  p=ggplot(data=acf_df)+
+    geom_point(aes(x=lag,y=val),size=1)+
+    geom_segment(aes(x = lag, y = 0, yend = val))+
+    geom_line(aes(x=lag,y=u),linetype=2,col='darkred')+
+    geom_line(aes(x=lag,y=l),linetype=2,col='darkred')+
+    geom_hline(yintercept=0)+
+    theme_minimal()+
+    labs(x=expression(h),y=expression(ACF))
+  return(p)
+}
+
+plot_pacf =function(mod, h, n){
+  
+  pacf_ts = pacf(mod,lag.max=h,plot=F)
+  lag = pacf_ts$lag[,1,]
+  val = pacf_ts$acf[,1,]
+  u = rep(1.96/sqrt(n),h)
+  l = -u
+  pacf_df = data.frame(lag,val,u,l)  
+
+  p=ggplot(data=pacf_df)+
+    geom_point(aes(x=lag,y=val),size=1)+
+    geom_segment(aes(x = lag, y = 0, yend = val))+
+    geom_line(aes(x=lag,y=u),linetype=2,col='darkred')+
+    geom_line(aes(x=lag,y=l),linetype=2,col='darkred')+
+    geom_hline(yintercept=0)+
+    theme_minimal()+
+    labs(x=expression(h),y=expression(PACF))
+  return(p)
+}
+
+# Periodograma
+
+plot_periodogram = function(df){
+  p=ggplot(data=df)+
+    geom_point(aes(x=freq,y=spec),size=1)+
+    theme_minimal()+
+    labs(x=expression(Frequency),y=expression(Periodogram))
+  return(p)
+}
+
+### LIBRERIAS
+
+library(ggplot2)
+library(dplyr)
+library(forecast)
+library(astsa)
+library(nortest)
+library(lmtest)
+library(tseries)
+library(ggfortify)
+library(car)
+library(changepoint.np)
+library(seastests)
+library(car)
+library(TSA)
+library(patchwork)
+library(knitr)
+
 ```
 
 ## Análisis exploratorio
 
+(Interpretar caracteristicas princiales: estacionareidad, )
+
 ```{r}
-data = 
+data <- read.csv("https://raw.githubusercontent.com/ndsn-alv/Series_Tiempo/main/Data/tourism_Adelaide.csv")
+data = data %>% mutate(x = Trips)
+
+ts = ts(data[,3])
+n = length(ts)
+h=56
+
+plot_TS(ts, "Trips")
 ```
+
+```{r}
+# Periodograma
+
+pgram <- periodogram(ts, plot=F)
+
+df_pgram = data.frame(
+  freq = pgram$freq,
+  spec = as.numeric(pgram$spec)
+)
+wrap_plots(wrap_plots(plot_acf(ts, h, n), plot_pacf(ts, h, n), ncol=2), plot_periodogram(df_pgram),ncol=1)
+
+w_max = df_pgram %>% arrange(desc(spec))
+
+s_vec = 1/w_max[,1]
+
+
+```
+```{r}
+
+# SARIMA(0,0,0)(3,3,1)[4]
+
+ts_trn = ts(data[1:64,3])
+ts_tst = ts(data[65:80,3])
+
+fit = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
+
+n0=56
+n=length(ts_trn)
+k=16
+
+preds = forecast(fit, h=k)
+
+df_xt = data.frame(
+  t = c(n0:n),
+  x = ts_trn[n0:n]
+)
+
+df_preds=data.frame(
+  t=c((n+1):(n+k)),
+  x=preds$mean,
+  l=preds$lower[,2],
+  u=preds$upper[,2])
+
+df_test <- data.frame(
+  t = c((n+1):(n+k)),
+  x = ts_tst
+)
+
+df_pred_line <- rbind(
+  data.frame(t = n, x = df_xt$x[n]),
+  df_preds[c("t", "x")]
+)
+
+df_lines <- rbind(
+  transform(df_xt, serie = "Entrenamiento"),
+  transform(df_pred_line, serie = "Predicción"),
+  transform(df_test, serie = "Prueba")
+)
+
+ggplot() +
+  geom_ribbon(
+    data = df_preds,
+    aes(x = t, ymin = l, ymax = u),
+    fill = "blue",
+    alpha = 0.2
+  ) + # Bandas de confianza
+  geom_point(data = df_lines, aes(x = t, y = x), colour = "black", size = .75)+
+  geom_line(
+    data = df_lines,
+    aes(x = t, y = x, color = serie),
+    linewidth = 0.5
+  ) +
+  scale_color_manual(values = c(
+    "Entrenamiento" = "black",
+    "Predicción" = "darkblue",
+    "Prueba" = "darkred"
+  )) +
+  labs(
+    title = "Pronósticos",
+    x = "t",
+    y = expression(CO[2]),
+    color = "Serie"
+  ) +
+  theme_minimal()
+
+```
+```{r}
+
+
+```
+
 
 
 ## 
