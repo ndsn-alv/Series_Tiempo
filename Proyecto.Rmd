@@ -17,7 +17,7 @@ gc()
 
 # Graficar Series de Tiempo
 
-plot_TS = function(mod, Xt){
+plot_TS = function(mod){
   vals=as.data.frame(mod)           
   t=time(mod)
   vals$t=t
@@ -25,15 +25,15 @@ plot_TS = function(mod, Xt){
   p=ggplot(vals, aes(x = t, y = x)) +
   geom_point(size=.75, colour = "darkred") +
   geom_line(size=.5,colour = "red") +
-  theme_minimal() +
-  labs(x = expression(t), y = Xt)
+  theme_minimal()
   return(p)
 }
 
 # Graficasr ACF y PACF
 
-plot_acf =function(mod, h, n){
-  acf_ts = acf(mod,lag.max=h,plot=F)
+plot_acf =function(ts, h){
+  n=length(ts)
+  acf_ts = acf(ts,lag.max=h,plot=F)
   lag = acf_ts$lag[,1,]
   val = acf_ts$acf[,1,]
   u = rep(1.96/sqrt(n),h)
@@ -51,9 +51,9 @@ plot_acf =function(mod, h, n){
   return(p)
 }
 
-plot_pacf =function(mod, h, n){
-  
-  pacf_ts = pacf(mod,lag.max=h,plot=F)
+plot_pacf =function(ts, h){
+  n=length(ts)
+  pacf_ts = pacf(ts,lag.max=h,plot=F)
   lag = pacf_ts$lag[,1,]
   val = pacf_ts$acf[,1,]
   u = rep(1.96/sqrt(n),h)
@@ -70,6 +70,58 @@ plot_pacf =function(mod, h, n){
     labs(x=expression(h),y=expression(PACF))
   return(p)
 }
+plot_preds = function(fit, ts_trn, ts_tst, n0){
+  k = length(ts_tst)
+  n = length(ts_trn)
+  preds = forecast(fit, h=k)
+  df_train = data.frame(
+    t = c(n0:n),
+    x = ts[n0:n]
+  )
+  df_preds=data.frame(
+    t=c((n+1):(n+k)),
+    x=preds$mean,
+    l=preds$lower[,2],
+    u=preds$upper[,2]
+  )
+  df_test=data.frame(
+    t = c((n+1):(n+k)),
+    x = ts_tst
+  )
+  df_pred_line=rbind(
+    data.frame(t = n, x = df_train$x[n]),
+    df_preds[c("t", "x")]
+  )
+  df_lines <- rbind(
+    transform(df_train, serie = "Entrenamiento"),
+    transform(df_pred_line, serie = "Predicción"),
+    transform(df_test, serie = "Prueba")
+  )
+  p=ggplot() +
+    geom_ribbon(
+      data = df_preds,
+      aes(x = t, ymin = l, ymax = u),
+      fill = "blue",
+      alpha = 0.2
+    ) +
+    geom_point(data = df_lines, aes(x = t, y = x), colour = "black", size = .75)+
+    geom_line(
+      data = df_lines,
+      aes(x = t, y = x, color = serie),
+      linewidth = 0.5
+    ) +
+    scale_color_manual(values = c(
+      "Entrenamiento" = "black",
+      "Predicción" = "darkblue",
+      "Prueba" = "darkred"
+    )) +
+    labs(
+      color = "Serie"
+    )+
+    theme_minimal()
+  return(p)
+}
+
 
 # Periodograma
 
@@ -101,20 +153,21 @@ library(knitr)
 
 ```
 
-## Análisis exploratorio
+## Introducción.
 
-(Interpretar caracteristicas princiales: estacionareidad, )
+## Análisis exploratorio.
+
+Mostramos la serie de tiempo y además graficamos una curva loess como apoyo visual para mostrar que la serie no es estacionaria 
 
 ```{r}
 data <- read.csv("https://raw.githubusercontent.com/ndsn-alv/Series_Tiempo/main/Data/tourism_Adelaide.csv")
 data = data %>% mutate(x = Trips)
 
 ts = ts(data[,3])
-n = length(ts)
-h=56
 
-plot_TS(ts, "Trips")
+plot_TS(ts)
 ```
+
 
 ```{r}
 # Periodograma
@@ -125,88 +178,54 @@ df_pgram = data.frame(
   freq = pgram$freq,
   spec = as.numeric(pgram$spec)
 )
-wrap_plots(wrap_plots(plot_acf(ts, h, n), plot_pacf(ts, h, n), ncol=2), plot_periodogram(df_pgram),ncol=1)
+
+h=64
+
+wrap_plots(wrap_plots(plot_acf(ts, h), plot_pacf(ts, h), ncol=2), plot_periodogram(df_pgram),ncol=1)
 
 w_max = df_pgram %>% arrange(desc(spec))
 
 s_vec = 1/w_max[,1]
 
+# posibles s = (80,40,4). Nos quedamos con 4 (ciclo anual)
 
 ```
+
+
+
 ```{r}
 
-# SARIMA(0,0,0)(3,3,1)[4]
+# Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
+# Opcion 2: SARIMA(0,0,0)(2,3,2)[4]
 
-ts_trn = ts(data[1:64,3])
-ts_tst = ts(data[65:80,3])
+ts_trn = ts(data[1:72,3])
+ts_tst = ts(data[73:80,3])
 
-fit = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
+fit1 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
+fit2 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(2,3,2), period = 4))
 
-n0=56
-n=length(ts_trn)
-k=16
+AIC(fit1,fit2)
+BIC(fit1,fit2)
 
-preds = forecast(fit, h=k)
+fit_res = ts(fit1$residuals)
 
-df_xt = data.frame(
-  t = c(n0:n),
-  x = ts_trn[n0:n]
-)
+h = 56
+n=length(fit_res)
 
-df_preds=data.frame(
-  t=c((n+1):(n+k)),
-  x=preds$mean,
-  l=preds$lower[,2],
-  u=preds$upper[,2])
+plot_TS(fit_res)
+plot_acf(fit_res, h)
+Box.test(fit_res, h, type = "Ljung-Box")
 
-df_test <- data.frame(
-  t = c((n+1):(n+k)),
-  x = ts_tst
-)
+n0 = 1
 
-df_pred_line <- rbind(
-  data.frame(t = n, x = df_xt$x[n]),
-  df_preds[c("t", "x")]
-)
+plot_preds(fit1, ts_trn, ts_tst, n0)
 
-df_lines <- rbind(
-  transform(df_xt, serie = "Entrenamiento"),
-  transform(df_pred_line, serie = "Predicción"),
-  transform(df_test, serie = "Prueba")
-)
-
-ggplot() +
-  geom_ribbon(
-    data = df_preds,
-    aes(x = t, ymin = l, ymax = u),
-    fill = "blue",
-    alpha = 0.2
-  ) + # Bandas de confianza
-  geom_point(data = df_lines, aes(x = t, y = x), colour = "black", size = .75)+
-  geom_line(
-    data = df_lines,
-    aes(x = t, y = x, color = serie),
-    linewidth = 0.5
-  ) +
-  scale_color_manual(values = c(
-    "Entrenamiento" = "black",
-    "Predicción" = "darkblue",
-    "Prueba" = "darkred"
-  )) +
-  labs(
-    title = "Pronósticos",
-    x = "t",
-    y = expression(CO[2]),
-    color = "Serie"
-  ) +
-  theme_minimal()
 
 ```
+
 ```{r}
 
-
 ```
-
 
 
 ## 
