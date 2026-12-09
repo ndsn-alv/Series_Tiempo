@@ -109,7 +109,7 @@ plot_preds = function(fit, ts_trn, ts_tst, n0){
   preds = forecast(fit, h=k)
   df_train = data.frame(
     t = c(n0:n),
-    x = ts[n0:n]
+    x = ts_trn[n0:n]
   )
   df_preds=data.frame(
     t=c((n+1):(n+k)),
@@ -346,6 +346,92 @@ Dado que la especificación matemática general de un modelo ARIMA es: $\phi(B)(
 
 Evaluaremos estos 3 modelos basados en una diferencia ordinaria, si los resultados no son satisfactorios, procederemos a evaluar modelos SARIMA, basados en una diferencia estacional.
 
+```{r, include=FALSE}
+tabla_ljung_box <- function(residuos) {
+
+  lags <- seq(4, 16, by = 4)
+
+  resultados <- lapply(lags, function(k) {
+
+    prueba <- Box.test(
+      residuos,
+      lag = k,
+      type = "Ljung-Box"
+    )
+
+    data.frame(
+      Lag = k,
+      Estadistico = as.numeric(prueba$statistic),
+      p_value = prueba$p.value
+    )
+  })
+
+  resultados <- do.call(rbind, resultados)
+
+  print(resultados, row.names = FALSE, digits = 4)
+
+  invisible(resultados)
+}
+```
+
+```{r}
+ts_trn = ts(data[1:72,3])
+ts_tst = ts(data[73:80,3])
+
+# Estimación
+fit_arima_210 <- forecast::Arima(ts_trn, order = c(2, 1, 0))
+fit_arima_011 <- forecast::Arima(ts_trn, order = c(0, 1, 1))
+fit_arima_211 <- forecast::Arima(ts_trn, order = c(2, 1, 1))
+
+# Estimación de parámetros, AIC, AICc, BIC y erroes 
+summary(fit_arima_210)
+summary(fit_arima_011)
+summary(fit_arima_211)
+
+# Análisis de residuales
+res_arima_210 <- ts(fit_arima_210$residuals)
+res_arima_011 <- ts(fit_arima_011$residuals)
+res_arima_211 <- ts(fit_arima_211$residuals)
+
+plot_TS(res_arima_210) + labs(title = "Residuales (2,1,0)")
+plot_TS(res_arima_011) + labs(title = "Residuales (0,1,1)")
+plot_TS(res_arima_211) + labs(title = "Residuales (2,1,1)")
+
+plot_acf(res_arima_210, 24) + labs(title = "Residuales (2,1,0)")
+plot_pacf(res_arima_210, 24) + labs(title = "Residuales (2,1,0)")
+
+plot_acf(res_arima_011, 24) + labs(title = "Residuales (0,1,1)")
+plot_pacf(res_arima_011, 24) + labs(title = "Residuales (0,1,1)")
+
+plot_acf(res_arima_211, 24) + labs(title = "Residuales (2,1,1)")
+plot_pacf(res_arima_211, 24) + labs(title = "Residuales (2,1,1)")
+
+print("Ljung-Box (2,1,0)");tabla_ljung_box(res_arima_210)
+print("Ljung-Box (0,1,1)");tabla_ljung_box(res_arima_011)
+print("Ljung-Box (2,1,1)");tabla_ljung_box(res_arima_211)
+
+print("Normalidad (2,1,0)");shapiro.test(res_arima_210);jarque.bera.test(res_arima_210)
+print("Normalidad (0,1,1)");shapiro.test(res_arima_011);jarque.bera.test(res_arima_011)
+print("Normalidad (2,1,1)");shapiro.test(res_arima_211);jarque.bera.test(res_arima_211)
+
+```
+
+```{r}
+# experimentacion
+mod4 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
+                        seasonal = list(order = c(1,1,1),period = 4))
+plot_preds(mod4, ts_trn, ts_tst, 1)
+
+mod5 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
+                        seasonal = list(order = c(0,1,1),period = 4))
+plot_preds(mod5, ts_trn, ts_tst, 1)
+
+mod6 <- forecast::Arima(ts_trn, order = c(2, 1, 0), 
+                        seasonal = list(order = c(1,1,0),period = 4))
+plot_preds(mod6, ts_trn, ts_tst, 1)
+```
+
+
 ```{r}
 
 # Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
@@ -353,6 +439,7 @@ Evaluaremos estos 3 modelos basados en una diferencia ordinaria, si los resultad
 
 ts_trn = ts(data[1:72,3])
 ts_tst = ts(data[73:80,3])
+
 
 fit1 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
 fit2 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(2,3,2), period = 4))
