@@ -47,7 +47,7 @@ plot_TS_fechas = function(x, fechas, desde = NULL, hasta = NULL, suavizar = FALS
 
   if(suavizar){
     p = p + geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
-                        colour = "steelblue", linewidth = .6)
+                        colour = "black", linewidth = .75)
   }
 
   # Ventana corta: una marca por trimestre. Ventana larga: una marca cada 2 años.
@@ -58,7 +58,7 @@ plot_TS_fechas = function(x, fechas, desde = NULL, hasta = NULL, suavizar = FALS
   }
 
   p + theme_minimal() +
-    labs(x = "", y = "Miles de viajes") +
+    labs(x = "", y = "") +
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
 }
 
@@ -186,13 +186,17 @@ library(knitr)
 
 ```
 
-## Introducción.
+## Introducción. 
+
+Nuestra serie de tiempo corresponde al número trimestral de viajes de turismo doméstico con al menos una noche de estancia en la región turística de Adelaide, Australia, expresada en miles de viajes dada por la variable *Trips*. Abarca desde el primer trimestre de 1998 hasta el cuarto trimestre de 2017, con 
+80 observaciones y una frecuencia de cuatro datos por año.
 
 ## Análisis exploratorio.
 
-Mostramos la serie de tiempo y además graficamos una curva loess como apoyo visual para mostrar que la serie no es estacionaria 
+Mostramos la serie de tiempo y además graficamos una curva loess como apoyo visual para mostrar que la serie no es estacionaria.
 
 ```{r importación y ploteo}
+
 data <- read.csv("https://raw.githubusercontent.com/ndsn-alv/Series_Tiempo/main/Data/tourism_Adelaide.csv")
 data = data %>% mutate(x = Trips)
 
@@ -204,8 +208,13 @@ trim   = as.numeric(substr(data$Quarter, 7, 7))
 fechas = as.Date(sprintf("%d-%02d-01", anio, 3 * (trim - 1) + 1))
 
 # Serie completa con loess
-plot_TS_fechas(ts, fechas, suavizar = TRUE)
+
+plot_TS_fechas(ts, fechas, suavizar = T) + labs(x='Año', y='Miles de viajes', title="Cantidad de viajes a Adelaide")
+
 ```
+
+Claramente podemos apreciar una tendencia. Sin embargo esta no se ve lineal, sino que aproximadamente cúbica. Lo mas llamativo de la serie es que a partir de 2011 el lugar empezó a tener gran popularidad y la cantidad de viajes muestra una significante tendencia. A simple vista no podemos identificar estacionalidad
+
 
 ```{r ploteo por partes, include=FALSE}
 
@@ -257,14 +266,14 @@ BIC(fit1,fit2)
 
 fit_res = ts(fit1$residuals)
 
-h = 56
+h = 30
 n=length(fit_res)
 
 plot_TS(fit_res)
 plot_acf(fit_res, h)
 Box.test(fit_res, h, type = "Ljung-Box")
 
-n0 = 1
+n0 = 60
 
 plot_preds(fit1, ts_trn, ts_tst, n0)
 
@@ -272,6 +281,41 @@ plot_preds(fit1, ts_trn, ts_tst, n0)
 ```
 
 ```{r}
+ts_d = diff(ts, 4)
+
+h = 32
+
+plot_TS(ts_d) + geom_smooth(method = "loess", colour = "black", se = T)
+plot_acf(ts_d, h)
+plot_pacf(ts_d, h)
+
+pgram <- periodogram(ts_d, plot=F)
+
+df_pgram = data.frame(
+  freq = pgram$freq,
+  spec = as.numeric(pgram$spec)
+)
+
+plot_periodogram(df_pgram)
+
+df_pgram$s = 1/df_pgram$freq
+```
+
+
+
+```{r}
+fit0 = Arima(ts, order = c(4,0,4), seasonal = list(order = c(0,1,0), period = 8))
+
+fit_res = ts(fit0$residuals)
+
+n=length(fit_res)
+
+plot_TS(fit_res)
+plot_acf(fit_res, h)
+plot_pacf(fit_res, h)
+Box.test(fit_res, h, type = "Ljung-Box")
+
+fit0
 
 ```
 
