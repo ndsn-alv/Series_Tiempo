@@ -346,10 +346,6 @@ Dado que la especificación matemática general de un modelo ARIMA es: $\phi(B)(
 
 Evaluaremos estos 3 modelos basados en una diferencia ordinaria, si los resultados no son satisfactorios, procederemos a evaluar modelos SARIMA, basados en una diferencia estacional.
 
-<<<<<<< HEAD
-
-
-=======
 ```{r, include=FALSE}
 tabla_ljung_box <- function(residuos) {
 
@@ -434,8 +430,6 @@ mod6 <- forecast::Arima(ts_trn, order = c(2, 1, 0),
                         seasonal = list(order = c(1,1,0),period = 4))
 plot_preds(mod6, ts_trn, ts_tst, 1)
 ```
->>>>>>> 5628aea810d6e5122dc832847fca8be54e19da7e
-
 
 ```{r}
 
@@ -461,12 +455,15 @@ n=length(fit_res)
 
 plot_TS(fit_res)
 plot_acf(fit_res, h)
+plot_pacf(fit_res, h)
 Box.test(fit_res, h, type = "Ljung-Box")
 
 n0 = 60
 
 plot_preds(fit3, ts_trn, ts_tst, n0)
 
+
+wrap_plots(plot_TS(fit_res), wrap_plots(plot_acf(fit_res, h),plot_pacf(fit_res, h), ncol=2), ncol=1)
 
 ```
 
