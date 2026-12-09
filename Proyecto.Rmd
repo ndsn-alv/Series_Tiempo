@@ -264,6 +264,88 @@ Teniendo en cuenta que los datos son trimestrales y estamos modelando viajes dom
 
 Por lo tanto, dado la tendencia y estacionalidad detectadas, sugerimos realizar una diferenciación ordinaria (d = 1) para remover la tendencia y una diferenciación estacional (D = 1) para remover la estacionalidad.
 
+### Análisis de estacionariedad y diferenciación
+
+Para evaluar la estacionariedad de la serie, aplicamos dos transformaciones: una diferenciación ordinaria (d=1) y una diferenciación estacional (D=1), considerando una periodicidad de cuatro trimestres (s=4).
+
+```{r diferenciacion-ordinaria, fig.width=10, fig.height=7}
+
+# Diferenciación ordinaria
+ts_d1 = diff(adelaide_ts, differences = 1)
+
+# Gráfica temporal con LOESS
+p1 = plot_TS(ts_d1) +
+  geom_smooth(method = "loess", se = FALSE,
+              colour = "black") +
+  labs(title = "Diferenciación ordinaria (d = 1)",
+       x = "Tiempo", y = "Diferencia")
+
+# ACF y PACF
+p2 = plot_acf(ts_d1, 32)
+p3 = plot_pacf(ts_d1, 32)
+
+wrap_plots(p1, p2, p3, ncol = 1)
+
+```
+
+En primer lugar, después de aplicar una diferenciación ordinaria, observamos que la curva LOESS se estabiliza. En la ACF destaca principalmente el primer lag, mientras que en la PACF sobresalen los dos primeros. Estos resultados sugieren explorar modelos con componentes autorregresivos de orden 2 y de medias móviles de orden 1.
+
+```{r diferenciacion-estacional, fig.width=10, fig.height=7}
+
+# Diferenciación estacional
+ts_D1 = diff(adelaide_ts, lag = 4, differences = 1)
+
+# Gráfica temporal con LOESS
+p1 = plot_TS(ts_D1) +
+  geom_smooth(method = "loess", se = FALSE,
+              colour = "black") +
+  labs(title = "Diferenciación estacional (D = 1)",
+       x = "Tiempo", y = "Diferencia estacional")
+
+# ACF y PACF
+p2 = plot_acf(ts_D1, 32)
+p3 = plot_pacf(ts_D1, 32)
+
+wrap_plots(p1, p2, p3, ncol = 1)
+```
+
+Por otro lado, al aplicar una diferenciación estacional, también observamos una estabilización de la curva LOESS. En ambos correlogramas destaca el lag 4, lo que sugiere la presencia de dependencia temporal asociada a una periodicidad anual. Por ello, consideramos explorar componentes autorregresivos y de medias móviles estacionales.
+
+```{r pruebas-estacionariedad}
+
+# Serie con diferenciación ordinaria
+cat("Diferenciación ordinaria:\n")
+print(adf.test(ts_d1))
+print(kpss.test(ts_d1))
+
+# Serie con diferenciación estacional
+cat("\nDiferenciación estacional:\n")
+print(adf.test(ts_D1))
+print(kpss.test(ts_D1))
+```
+
+Para complementar el análisis gráfico, aplicamos las pruebas ADF y KPSS. En ambas transformaciones, la prueba ADF rechaza la hipótesis nula de raíz unitaria (p=0.01), mientras que la prueba KPSS no rechaza la hipótesis nula de estacionariedad (p=0.1). En consecuencia, ambas transformaciones presentan evidencia estadística compatible con estacionariedad.
+
+Por lo tanto, podemos proponer los siguiente modelos:
+
+**Propuesta de modelos ARIMA**: partimos de la serie diferenciada ordinariamente (d=1), con base en los correlogramas podemos proponer los siguientes modelos iniciales:
+
+| Modelo       | Justificación                                              |
+|--------------|------------------------------------------------------------|
+| ARIMA(2,1,0) | La PACF presenta picos en los rezagos 1 y 2.               |
+| ARIMA(0,1,1) | La ACF presenta un pico significativo en el primer rezago. |
+| ARIMA(2,1,1) | Combina los órdenes sugeridos por ambos correlogramas.     |
+
+Dado que la especificación matemática general de un modelo ARIMA es: $\phi(B)(1-B)^dX_t=\theta(B)\epsilon_t$, para los modelos propuestos su especificación es:
+
+- ARIMA(2,1,0): $(1-\phi_1B-\phi_2B^2)(1-B)X_t=\epsilon_t$
+
+- ARIMA(0,1,1): $(1-B)X_t=(1+\theta_1B)\epsilon_t$
+
+- ARIMA(2,1,1): $(1-\phi_1B-\phi_2B^2)(1-B)X_t=(1+\theta_1B)\epsilon_t$
+
+Evaluaremos estos 3 modelos basados en una diferencia ordinaria, si los resultados no son satisfactorios, procederemos a evaluar modelos SARIMA, basados en una diferencia estacional.
+
 ```{r}
 
 # Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
