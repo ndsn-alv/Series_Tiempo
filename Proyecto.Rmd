@@ -186,21 +186,20 @@ library(knitr)
 
 ```
 
-## Introducción. 
+## Introducción.
 
-Nuestra serie de tiempo corresponde al número trimestral de viajes de turismo doméstico con al menos una noche de estancia en la región turística de Adelaide, Australia, expresada en miles de viajes dada por la variable *Trips*. Abarca desde el primer trimestre de 1998 hasta el cuarto trimestre de 2017, con 
-80 observaciones y una frecuencia de cuatro datos por año.
+Nuestra serie de tiempo corresponde al número trimestral de viajes de turismo doméstico con al menos una noche de estancia en la región turística de Adelaide, Australia. La variable *Trips* expresa esta cantidad en miles de viajes. La serie comprende el periodo del primer trimestre de 1998 al cuarto trimestre de 2017, con un total de 80 observaciones y una frecuencia trimestral.
 
 ## Análisis exploratorio.
 
-Mostramos la serie de tiempo y además graficamos una curva loess como apoyo visual para mostrar que la serie no es estacionaria.
+Para identificar las principales características de la serie, graficamos sus observaciones junto con una curva de suavizamiento LOESS, con el propósito de explorar posibles tendencias y patrones estacionales.
 
 ```{r importación y ploteo}
 
 data <- read.csv("https://raw.githubusercontent.com/ndsn-alv/Series_Tiempo/main/Data/tourism_Adelaide.csv")
 data = data %>% mutate(x = Trips)
 
-ts = ts(data[,3])
+adelaide_ts = ts(data[,3])
 
 # Fechas: primer día de cada trimestre ("1998 Q1" -> 1998-01-01)
 anio   = as.numeric(substr(data$Quarter, 1, 4))
@@ -209,27 +208,25 @@ fechas = as.Date(sprintf("%d-%02d-01", anio, 3 * (trim - 1) + 1))
 
 # Serie completa con loess
 
-plot_TS_fechas(ts, fechas, suavizar = T) + labs(x='Año', y='Miles de viajes', title="Cantidad de viajes a Adelaide")
+plot_TS_fechas(adelaide_ts, fechas, suavizar = T) + labs(x='Año', y='Miles de viajes', title="Cantidad de viajes a Adelaide")
 
 ```
 
-Claramente podemos apreciar una tendencia. Sin embargo esta no se ve lineal, sino que aproximadamente cúbica. Lo mas llamativo de la serie es que a partir de 2011 el lugar empezó a tener gran popularidad y la cantidad de viajes muestra una significante tendencia. A simple vista no podemos identificar estacionalidad
+La gráfica muestra una tendencia no lineal, caracterizada por un comportamiento relativamente estable durante los primeros años y un crecimiento pronunciado a partir de 2011, este cambio en la tendencia nos lleva a pensar en un aumento en la popularidad de la región o en cambios estructurales en las políticas de turismo. Visualmente, no se observa un patrón estacional claramente definido.
 
-
-```{r ploteo por partes, include=FALSE}
+```{r, include=FALSE}
 
 # Parto la serie en dos para revisar el aparente cambio de tendencia
-plot_TS_fechas(ts, fechas, desde = ("1998-01-01"), hasta = ("2007-06-30"), suavizar = TRUE)
+plot_TS_fechas(adelaide_ts, fechas, desde = ("1998-01-01"), hasta = ("2007-06-30"), suavizar = TRUE)
 
 # Segunda parte de la serie
-plot_TS_fechas(ts, fechas, desde = ("2007-06-30"), suavizar = TRUE)
+plot_TS_fechas(adelaide_ts, fechas, desde = ("2007-06-30"), suavizar = TRUE)
 ```
-
 
 ```{r}
 # Periodograma
 
-pgram <- periodogram(ts, plot=F)
+pgram <- periodogram(adelaide_ts, plot=F)
 
 df_pgram = data.frame(
   freq = pgram$freq,
@@ -238,7 +235,7 @@ df_pgram = data.frame(
 
 h=64
 
-wrap_plots(wrap_plots(plot_acf(ts, h), plot_pacf(ts, h), ncol=2), plot_periodogram(df_pgram),ncol=1)
+wrap_plots(wrap_plots(plot_acf(adelaide_ts, h), plot_pacf(adelaide_ts, h), ncol=2), plot_periodogram(df_pgram),ncol=1)
 
 w_max = df_pgram %>% arrange(desc(spec))
 
@@ -248,7 +245,24 @@ s_vec = 1/w_max[,1]
 
 ```
 
+Posteriormente, examinamos los correlogramas ACF y PACF. En la ACF identificamos cinco rezagos significativos (1, 2, 3, 4 y 6), todos positivos, lo que indica una asociación lineal positiva entre las observaciones actuales y sus respectivos valores pasados.
 
+Por su parte, en la PACF únicamente los rezagos 1 y 2 son significativos, lo que sugiere una asociación parcial con los dos primeros valores rezagados, una vez controlado el efecto de los rezagos intermedios.
+
+No obstante, dado que la serie presenta una tendencia, no podemos realizar una identificación confiable de los órdenes autorregresivos y de medias móviles a partir de estos correlogramas. Primero debemos evaluar las transformaciones necesarias para alcanzar estacionariedad.
+
+Finalmente, analizamos el periodograma para explorar las frecuencias dominantes de la serie:
+
+| Frecuencia | Spec         | Periodo |
+|------------|--------------|---------|
+| 0.0125     | 65283.101907 | 80      |
+| 0.0250     | 35844.579874 | 40      |
+| 0.2500     | 22288.485552 | 4       |
+| 0.4875     | 19612.012741 | 2.05    |
+
+Teniendo en cuenta que los datos son trimestrales y estamos modelando viajes domésticos, es sensato pensar que los datos tienen un componente estacional anual, sostenido por el hallazgo de una frecuencia dominante de 0.25 equivalente a un periodo de 4 trimestres.
+
+Por lo tanto, dado la tendencia y estacionalidad detectadas, sugerimos realizar una diferenciación ordinaria (d = 1) para remover la tendencia y una diferenciación estacional (D = 1) para remover la estacionalidad.
 
 ```{r}
 
@@ -281,7 +295,7 @@ plot_preds(fit1, ts_trn, ts_tst, n0)
 ```
 
 ```{r}
-ts_d = diff(ts, 4)
+ts_d = diff(adelaide_ts, 4)
 
 h = 32
 
@@ -301,10 +315,8 @@ plot_periodogram(df_pgram)
 df_pgram$s = 1/df_pgram$freq
 ```
 
-
-
 ```{r}
-fit0 = Arima(ts, order = c(4,0,4), seasonal = list(order = c(0,1,0), period = 8))
+fit0 = Arima(adelaide_ts, order = c(4,0,4), seasonal = list(order = c(0,1,0), period = 8))
 
 fit_res = ts(fit0$residuals)
 
@@ -318,6 +330,5 @@ Box.test(fit_res, h, type = "Ljung-Box")
 fit0
 
 ```
-
 
 ## 
