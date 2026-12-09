@@ -109,7 +109,7 @@ plot_preds = function(fit, ts_trn, ts_tst, n0){
   preds = forecast(fit, h=k)
   df_train = data.frame(
     t = c(n0:n),
-    x = ts[n0:n]
+    x = ts_trn[n0:n]
   )
   df_preds=data.frame(
     t=c((n+1):(n+k)),
@@ -186,11 +186,11 @@ library(knitr)
 
 ```
 
-## Introducción.
+### Introducción.
 
 Nuestra serie de tiempo corresponde al número trimestral de viajes de turismo doméstico con al menos una noche de estancia en la región turística de Adelaide, Australia. La variable *Trips* expresa esta cantidad en miles de viajes. La serie comprende el periodo del primer trimestre de 1998 al cuarto trimestre de 2017, con un total de 80 observaciones y una frecuencia trimestral.
 
-## Análisis exploratorio.
+### Análisis exploratorio.
 
 Para identificar las principales características de la serie, graficamos sus observaciones junto con una curva de suavizamiento LOESS, con el propósito de explorar posibles tendencias y patrones estacionales.
 
@@ -346,21 +346,27 @@ Dado que la especificación matemática general de un modelo ARIMA es: $\phi(B)(
 
 Evaluaremos estos 3 modelos basados en una diferencia ordinaria, si los resultados no son satisfactorios, procederemos a evaluar modelos SARIMA, basados en una diferencia estacional.
 
+
+
+
+
 ```{r}
 
 # Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
 # Opcion 2: SARIMA(0,0,0)(2,3,2)[4]
 
-ts_trn = ts(data[1:72,3])
-ts_tst = ts(data[73:80,3])
+ts_trn = adelaide_ts[1:72]
+ts_tst = adelaide_ts[73:80]
 
 fit1 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
 fit2 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(2,3,2), period = 4))
+fit3 = Arima(ts_trn, order = c(2,1,0), seasonal = list(order = c(1,1,0), period = 4))
 
-AIC(fit1,fit2)
-BIC(fit1,fit2)
+AIC(fit1,fit2, fit3)
+BIC(fit1,fit2, fit3)
 
-fit_res = ts(fit1$residuals)
+
+fit_res = as.ts(fit3$residuals)
 
 h = 30
 n=length(fit_res)
@@ -371,7 +377,7 @@ Box.test(fit_res, h, type = "Ljung-Box")
 
 n0 = 60
 
-plot_preds(fit1, ts_trn, ts_tst, n0)
+plot_preds(fit3, ts_trn, ts_tst, n0)
 
 
 ```
@@ -413,4 +419,4 @@ fit0
 
 ```
 
-## 
+##
