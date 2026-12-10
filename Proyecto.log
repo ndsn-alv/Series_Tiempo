@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.6.4)  9 DEC 2026 17:12
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.6.4)  9 DEC 2026 19:12
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -544,251 +544,187 @@ LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 18
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 ) [4 <./Proyecto_files/figure-latex/diferenciacion-estacional-1.pdf>]
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 258.
+(Font)              <10> on input line 225.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 258.
+(Font)              <7> on input line 225.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 258.
+(Font)              <5> on input line 225.
 LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 263.
 (c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 ) [5{c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}]
-<Proyecto_files/figure-latex/unnamed-chunk-4-1.pdf, id=65, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-1.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-1.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-1.pdf  used on input line 332.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-2.pdf, id=66, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-2.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-2.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-2.pdf  used on input line 333.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-3.pdf, id=67, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-3.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-3.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-3.pdf  used on input line 334.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-4.pdf, id=68, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-4.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-4.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-4.pdf  used on input line 335.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-5.pdf, id=69, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-5.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-5.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-5.pdf  used on input line 336.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-6.pdf, id=70, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-6.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-6.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-6.pdf  used on input line 337.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-7.pdf, id=71, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-7.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-7.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-7.pdf  used on input line 338.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-8.pdf, id=72, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-8.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-8.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-8.pdf  used on input line 339.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-4-9.pdf, id=73, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-4-9.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-4-9.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-4-9.pdf  used on input line 340.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[][]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 332--341
-[]
- []
-
-[6] [7 <./Proyecto_files/figure-latex/unnamed-chunk-4-1.pdf>] [8 <./Proyecto_files/figure-latex/unnamed-chunk-4-2.pdf>] [9 <./Proyecto_files/figure-latex/unnamed-chunk-4-3.pdf>] [10 <./Proyecto_files/figure-latex/unnamed-chunk-4-4.pdf>] [11 <./Proyecto_files/figure-latex/unnamed-chunk-4-5.pdf>] [12 <./Proyecto_files/figure-latex/unnamed-chunk-4-6.pdf>] [13 <./Proyecto_files/figure-latex/unnamed-chunk-4-7.pdf>] [14 <./Proyecto_files/figure-latex/unnamed-chunk-4-8.pdf>] [15 <./Proyecto_files/figure-latex/unnamed-chunk-4-9.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf, id=162, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf, id=65, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf  used on input line 438.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf  used on input line 329.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf, id=163, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf, id=66, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf  used on input line 439.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf  used on input line 330.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf, id=164, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf, id=67, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf  used on input line 440.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf  used on input line 331.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-4.pdf, id=68, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-4.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-4.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-4.pdf  used on input line 332.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-5.pdf, id=69, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-5.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-5.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-5.pdf  used on input line 333.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-6.pdf, id=70, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-6.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-6.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-6.pdf  used on input line 334.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-7.pdf, id=71, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-7.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-7.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-7.pdf  used on input line 335.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-8.pdf, id=72, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-8.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-8.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-8.pdf  used on input line 336.
+(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
+<Proyecto_files/figure-latex/unnamed-chunk-5-9.pdf, id=73, 469.755pt x 325.215pt>
+File: Proyecto_files/figure-latex/unnamed-chunk-5-9.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/unnamed-chunk-5-9.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-5-9.pdf  used on input line 337.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
 
-Underfull \hbox (badness 10000) in paragraph at lines 438--441
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
 [][]
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 438--441
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
 []
  []
 
-[16] [17 <./Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf>] [18 <./Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf, id=193, 469.755pt x 325.215pt>
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 329--338
+[]
+ []
+
+[6 <./Proyecto_files/figure-latex/unnamed-chunk-5-1.pdf>] [7 <./Proyecto_files/figure-latex/unnamed-chunk-5-2.pdf>] [8 <./Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf>] [9 <./Proyecto_files/figure-latex/unnamed-chunk-5-4.pdf>] [10 <./Proyecto_files/figure-latex/unnamed-chunk-5-5.pdf>] [11 <./Proyecto_files/figure-latex/unnamed-chunk-5-6.pdf>] [12 <./Proyecto_files/figure-latex/unnamed-chunk-5-7.pdf>] [13 <./Proyecto_files/figure-latex/unnamed-chunk-5-8.pdf>] [14 <./Proyecto_files/figure-latex/unnamed-chunk-5-9.pdf>]
+<Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf, id=158, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf  used on input line 456.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf  used on input line 435.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf, id=194, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf, id=159, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf  used on input line 457.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf  used on input line 436.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf, id=195, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf, id=160, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf  used on input line 458.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf  used on input line 437.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
 
-Underfull \hbox (badness 10000) in paragraph at lines 456--459
+Underfull \hbox (badness 10000) in paragraph at lines 435--438
 [][]
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 456--459
+Underfull \hbox (badness 10000) in paragraph at lines 435--438
 []
  []
 
-[19 <./Proyecto_files/figure-latex/unnamed-chunk-5-3.pdf>] [20 <./Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf>] [21 <./Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-6-4.pdf, id=227, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-6-4.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-6-4.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-4.pdf  used on input line 468.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-6-5.pdf, id=228, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-6-5.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-6-5.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-6-5.pdf  used on input line 469.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-
-Underfull \hbox (badness 10000) in paragraph at lines 468--470
-[][]
- []
-
-[22 <./Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf, id=238, 469.755pt x 325.215pt>
+[15] [16 <./Proyecto_files/figure-latex/unnamed-chunk-6-1.pdf>] [17 <./Proyecto_files/figure-latex/unnamed-chunk-6-2.pdf>] [18 <./Proyecto_files/figure-latex/unnamed-chunk-6-3.pdf>]
+<Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf, id=202, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf  used on input line 471.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf  used on input line 486.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-[23 <./Proyecto_files/figure-latex/unnamed-chunk-6-4.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf, id=251, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf, id=203, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf  used on input line 472.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-7-3.pdf, id=252, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-7-3.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-7-3.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-3.pdf  used on input line 473.
-(pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-7-4.pdf, id=253, 469.755pt x 325.215pt>
-File: Proyecto_files/figure-latex/unnamed-chunk-7-4.pdf Graphic file (type pdf)
-<use Proyecto_files/figure-latex/unnamed-chunk-7-4.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-4.pdf  used on input line 474.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf  used on input line 487.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
 
-Underfull \hbox (badness 10000) in paragraph at lines 471--475
+Underfull \hbox (badness 10000) in paragraph at lines 486--488
 [][]
  []
 
-
-Underfull \hbox (badness 10000) in paragraph at lines 471--475
-[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 471--475
-[]
- []
-
-[24 <./Proyecto_files/figure-latex/unnamed-chunk-6-5.pdf>] [25 <./Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf>] [26 <./Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf, id=285, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf, id=204, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf  used on input line 476.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf  used on input line 489.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-[27 <./Proyecto_files/figure-latex/unnamed-chunk-7-3.pdf>]
-<Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf, id=295, 469.755pt x 325.215pt>
+[19 <./Proyecto_files/figure-latex/unnamed-chunk-7-1.pdf>]
+<Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf, id=218, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf  used on input line 477.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf  used on input line 490.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
-<Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf, id=296, 469.755pt x 325.215pt>
+<Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf, id=219, 469.755pt x 325.215pt>
 File: Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf>
-Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf  used on input line 478.
+Package pdftex.def Info: Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf  used on input line 491.
 (pdftex.def)             Requested size: 469.75386pt x 325.2142pt.
 
-Underfull \hbox (badness 10000) in paragraph at lines 476--479
+Underfull \hbox (badness 10000) in paragraph at lines 489--492
 [][]
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 476--479
+Underfull \hbox (badness 10000) in paragraph at lines 489--492
 []
  []
 
-[28 <./Proyecto_files/figure-latex/unnamed-chunk-7-4.pdf>] [29 <./Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf>] [30 <./Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf>] [31 <./Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf>] (./Proyecto.aux)
+[20 <./Proyecto_files/figure-latex/unnamed-chunk-7-2.pdf>] [21 <./Proyecto_files/figure-latex/unnamed-chunk-8-1.pdf>] [22 <./Proyecto_files/figure-latex/unnamed-chunk-8-2.pdf>] [23 <./Proyecto_files/figure-latex/unnamed-chunk-8-3.pdf>] (./Proyecto.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-04-28>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 13776 strings out of 469331
- 228055 string characters out of 5464602
- 671899 words of memory out of 5000000
- 42292 multiletter control sequences out of 15000+600000
- 676035 words of font info for 118 fonts, out of 8000000 for 9000
+ 13712 strings out of 469331
+ 224998 string characters out of 5464602
+ 672904 words of memory out of 5000000
+ 42241 multiletter control sequences out of 15000+600000
+ 672832 words of font info for 115 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 83i,7n,93p,1005b,684s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 83i,7n,93p,1005b,690s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi7.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr7.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/Users/nicod/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb>
-Output written on Proyecto.pdf (31 pages, 413283 bytes).
+Output written on Proyecto.pdf (23 pages, 363493 bytes).
 PDF statistics:
- 408 PDF objects out of 1000 (max. 8388607)
- 296 compressed objects within 3 object streams
- 38 named destinations out of 1000 (max. 500000)
- 26797 words of extra memory for PDF output out of 29859 (max. 10000000)
+ 325 PDF objects out of 1000 (max. 8388607)
+ 235 compressed objects within 3 object streams
+ 30 named destinations out of 1000 (max. 500000)
+ 24714 words of extra memory for PDF output out of 24883 (max. 10000000)
 
