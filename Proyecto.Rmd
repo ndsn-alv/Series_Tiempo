@@ -376,16 +376,29 @@ tabla_ljung_box <- function(residuos) {
 
 ### ESTE BLOQUE NO SE MUESTRA EN EL REPORTE
 
-ts_diff = diff(diff(diff(adelaide_ts, 4),4),4)
+ts_d = diff(diff(adelaide_ts, 4), 1)
 
 h=16
-## ACF y PACF (no se incluyen en el reporte pero aqui estan)
-wrap_plots(plot_acf(ts_diff, h),plot_pacf(ts_diff, h),ncol=2)
+
+wrap_plots(plot_TS(ts_d),wrap_plots(plot_acf(ts_d, h),plot_pacf(ts_d, h),ncol=2),ncol=1)
+
+ts = adelaide_ts
+
+fit = Arima(ts, order = c(2,1,1), seasonal = list(order = c(2,1,1), period = 4))
+
+fit_res = ts(fit$residuals)
+
+h = 24
+n=length(fit_res)
+
+Box.test(fit_res, h, type = "Ljung-Box")
+
+wrap_plots(plot_TS(fit_res), wrap_plots(plot_acf(fit_res, h),plot_pacf(fit_res, h), ncol=2), ncol=1)
 ```
 
 **Análisis de residuales.**
 
-```{r}
+```{r include=FALSE}
 ts_trn = ts(data[1:72,3])
 ts_tst = ts(data[73:80,3])
 
@@ -427,7 +440,7 @@ print("Normalidad (2,1,1)");shapiro.test(res_arima_211);jarque.bera.test(res_ari
 
 ```
 
-```{r}
+```{r include=FALSE}
 # experimentacion
 mod4 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
                         seasonal = list(order = c(1,1,1),period = 4))
@@ -444,53 +457,82 @@ plot_preds(mod6, ts_trn, ts_tst, 1)
 
 ### 4,5,6
 
-Evaluaremos estos 3 modelos basados en una diferencia ordinaria. Se propone de igual manera el modelo y su expresión:
+Ahora inciaremos con el proceso de predicción para la cantidad de viajes en Adelaide en años posteriores a 2017. Para ello definimos la serie de entrenamiento con las primeras 72 observaciones (primer trimestre de 1998 hasta cuarto trimestre de 2015) y una serie de prueba con los últimos 8 trimestres (2016 Y 2017). Se propone de igual manera un modelo y su expresión:
 
 - SARIMA$(0,0,0)\times(3,3,1)_4$: $(1-\Phi_1 B^4 - \Phi_2 B^8 - \Phi_3 B^{12})(1-B^4)^3X_t = (1+\Theta B^4) Z_t$
 
-Para este modelo se realizó un proceso un tanto agresivo, ya que se aplicó una diferencia triple a la serie original dada por la expresión $Y_t = (1 - B^4)^3 X_t$. Cabe mencionar que primero se verificó si podia encontrarse un modelo decente con una sola diferencia (diferencia interanual de viajes en su respectivo trimestre) o incluso una doble diferencia. Se decidió la triple diferencia ya que nos proporcionó el mejor modelo de todos los comparados. Como resultado obtuvimos una serie estacionaria con únicamente rezagos significativos estacionales de frecuencia 4 lo cual justifica $p=0,d=0$ y $q=0$. Analizando el ACF se observó un único rezago estacional ($Q=1$), mientras que el PACF mostró tres rezagos estacionales ($P=3$). La transformación justifica $D = 3$ para la serie original.
-
 ```{r}
 
+### ESTE BLOQUE NO SE MUESTRA EN EL REPORTE
+
+ts_diff = diff(diff(diff(ts_trn, 4),4),4)
+
+
+h = 16
+
+## ACF y PACF (no se incluyen en el reporte pero aqui estan)
+wrap_plots(plot_acf(ts_diff, h),plot_pacf(ts_diff, h),ncol=2)
+
+## Rezagos importantes en lags estacionales
+
+# PACF: lags significativos: 4, 8 y 12 (por poco, igual se toma en cuenta). Entonces P = 3, p = 0
+# ACF : lag significativo: 4. Q = 1, q = 0
+## Al ser una serie triplemente diferenciada. D = 3 y d = 0
+```
+
+
+Para este modelo se realizó un proceso un tanto agresivo, ya que se aplicó una diferencia triple a la serie original dada por la expresión $Y_t = (1 - B^4)^3 X_t$. Cabe mencionar que primero se verificó si podia encontrarse un modelo decente con una sola diferencia (diferencia interanual de viajes en su respectivo trimestre) o incluso una doble diferencia. Se decidió la triple diferencia ya que nos proporcionó el mejor modelo de todos los comparados. Como resultado obtuvimos una serie estacionaria con únicamente rezagos significativos estacionales de frecuencia 4 lo cual justifica $p=0,d=0$ y $q=0$. Analizando el ACF se observó un único rezago estacional ($Q=1$), mientras que el PACF mostró tres rezagos estacionales ($P =3$). La transformación justifica $D = 3$ para la serie original de entrenamiento.
+
+Como segundo modelo utilizamos la función auto.arima en la serie de entrenamiento el cual devolvió un ajuste ARIMA(0,0,0), es decir, ruido blanco de media 562.41 y varianza 3065. Esto da como resultado como resultado 8 observaciones iguales a la media, este modelo no es comparable con el otro modelo.
+
+```{r}
 # Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
 # Opcion 2: SARIMA(0,0,0)(2,3,2)[4]
-# Opcion 3: SARIMA(2,1,1)(2,1,1)[4]
 
 ts_trn = adelaide_ts[1:72]
 ts_tst = adelaide_ts[73:80]
 
-fit1 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
-fit2 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,2,1), period = 4))
-fit3 = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(1,1,1), period = 4))
-
-#fit3 = Arima(ts_trn, order = c(2,1,0), seasonal = list(order = c(2,1,1), period = 4))
-
-AIC(fit1,fit2, fit3)
-BIC(fit1,fit2, fit3)
-
-fit_res = as.ts(fit3$residuals)
-
-h = 16
-n=length(fit_res)
-
-Box.test(fit_res, h, type = "Ljung-Box")
-
-n0 = 60
-
-plot_preds(fit3, ts_trn, ts_tst, n0)
-
-
-wrap_plots(plot_TS(fit_res), wrap_plots(plot_acf(fit_res, h),plot_pacf(fit_res, h), ncol=2), ncol=1)
+fit = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
+fit_auto = auto.arima(ts_trn, stepwise = F)
 
 ```
+
+Como último ajuste se consideró un modelo de espacio de estados por suavización exponencial. Al existir tendencia y estacionalidad se ajustaron los cuatro posibles modelos:
+
+```{r echo=FALSE}
+
+a = ets(ts(ts_trn, frequency = 4), model = "AAA")
+b = ets(ts(ts_trn, frequency = 4), model = "MAA")
+c = ets(ts(ts_trn, frequency = 4), model = "MAM")
+d = ets(ts(ts_trn, frequency = 4), model = "MMM")
+
+df_ets <- data.frame(
+    Error = c("Aditivo", "Multiplicativo", "Multiplicativo", "Multiplicativo"),
+    Tendencia = c("Aditivo", "Aditivo", "Aditivo", "Multiplicativo"),
+    Estacionalidad = c("Aditivo", "Aditivo", "Multiplicativo", "Multiplicativo"),
+    AIC = c(AIC(a), AIC(b), AIC(c), AIC(d)),
+    BIC = c(BIC(a), BIC(b), BIC(c), BIC(d))
+  )
+
+kable(
+  df_ets,
+  caption = "Modelos ETS ajustados"
+)
+
+## El mejor es el MAM
+fit_ets = c
+```
+
+El mejor modelo esta dado por error multiplicativo, tendencia aditiva y estacionalidad multiplicativa. Mostramos las predicciones de ambos modelos.
 
 ```{r}
-ts_d = diff(adelaide_ts, 4)
 
-h = 16
+n0 = 1
 
-plot_TS(ts_d)
-plot_acf(ts_d, h)
-plot_pacf(ts_d, h)
+wrap_plots(plot_preds(fit, ts_trn, ts_tst, n0)+labs(title = "SARIMA"),
+           plot_preds(fit_ets, ts_trn, ts_tst, n0)+labs(title="ETS"),
+           ncol=1
+           )
 
 ```
+
