@@ -1,6 +1,6 @@
 ---
 title: "Proyecto Series"
-output: pdf_document
+output: pdf_document 
 ---
 
 ```{r setup, include=FALSE}
@@ -171,6 +171,7 @@ plot_periodogram = function(df){
 
 library(ggplot2)
 library(dplyr)
+library(tidyr)
 library(forecast)
 library(astsa)
 library(nortest)
@@ -183,6 +184,7 @@ library(seastests)
 library(car)
 library(TSA)
 library(patchwork)
+library(kableExtra)
 library(knitr)
 
 ```
@@ -312,7 +314,7 @@ wrap_plots(p1, p2, p3, ncol = 1)
 
 Por otro lado, al aplicar una diferenciación estacional, también observamos una estabilización de la curva LOESS. En ambos correlogramas destaca el lag 4, lo que sugiere la presencia de dependencia temporal asociada a una periodicidad anual. Por ello, consideramos explorar componentes autorregresivos y de medias móviles estacionales.
 
-```{r pruebas-estacionariedad}
+```{r pruebas-estacionariedad, include=FALSE}
 
 # Serie con diferenciación ordinaria
 cat("Diferenciación ordinaria:\n")
@@ -327,21 +329,21 @@ print(kpss.test(ts_D1))
 
 Para complementar el análisis gráfico, aplicamos las pruebas ADF y KPSS. En ambas transformaciones, la prueba ADF rechaza la hipótesis nula de raíz unitaria ($p=0.01$), mientras que la prueba KPSS no rechaza la hipótesis nula de estacionariedad ($p=0.1$). En consecuencia, ambas transformaciones presentan evidencia estadística compatible con estacionariedad.
 
-Por lo tanto, podemos proponer los siguiente modelos:
-
 **Modelos propuestos.** Partimos de la serie diferenciada ordinariamente ($d=1$), con base en los correlogramas podemos proponer los siguientes modelos iniciales:
 
-| Modelo       | Justificación                                              |
-|--------------|------------------------------------------------------------|
-| ARIMA(2,1,0) | La PACF presenta picos en los rezagos 1 y 2.               |
-| ARIMA(0,1,1) | La ACF presenta un pico significativo en el primer rezago. |
-| ARIMA(2,1,1) | Combina los órdenes sugeridos por ambos correlogramas.     |
+para la serie con una diferenciación ordinaria proponemos un modelo ARIMA(2,1,1), para la serie con una diferencia estacional proponemos un modelo SARIMA(0,0,0)x(1,1,1)\_4, y contemplamos una opción más agresiva: una serie con diferencia ordinaria y con diferencia estacional, modelada a través de un modelo SARIMA(1,1,2)x(1,1,0
+
+| Modelo | Justificación |
+|-------------------|-----------------------------------------------------|
+| ARIMA$(2,1,1)$ | La serie con una diferenciación ordinaria mostró picos en los rezagos 1 y 2 de la PACF, un orden p=2 permite explorar el componente autorregresivo. Por su parte, la PACF mostró un pico en el primer rezago, un orden q=1 permite explorar el componente de media móvil. |
+| SARIMA$(0,0,0) \times (1,1,1)_4$ | La serie con una diferenciación estacional mostró un pico significativo en el cuarto rezago en ambos correlogramas. Un orden P=1=Q nos permitiría explorar la influencia de ambos componentes estacionales (autorregresivo y media móvil). |
+| SARIMA$(2,1,1) \times (1,1,0)_4$ | Este modelo es más agresivo, incorpora componentes p=2, q=1 y P=1, contemplando una diferenciación ordinaria junto con una estacional. Para evitar sobreajustar, primero exploramos la influencia de un solo componente estacional, comenzando por el autorregresivo, en lugar de autorregresivo y media móvil en simultáneo. |
 
 Tomando en cuenta $Z_t\sim RB(0,\sigma^2)$, las expresiones matemáticas de los modelos propuestos son:
 
-- ARIMA(2,1,0): $(1-\phi_1B-\phi_2B^2)(1-B)X_t=Z_t$
-- ARIMA(0,1,1): $(1-B)X_t=(1+\theta_1B)Z_t$
-- ARIMA(2,1,1): $(1-\phi_1B-\phi_2B^2)(1-B)X_t=(1+\theta_1B)Z_t$
+- ARIMA$(2,1,1)$: $(1-\phi_1B-\phi_2B^2)(1-B)X_t=(1+\theta_1B)Z_t$
+- SARIMA$(0,0,0) \times (1,1,1)_4$: $(1-\Phi_1B^4)(1-B^4)X_t=(1+ \Theta B^4)Z_t$
+- SARIMA$(2,1,1) \times (1,1,0)_4$: $(1-\Phi_1B^4)(1-\phi_1B-\phi_2B^2)(1-B)(1-B^4)X_t=(1+ \theta_1B)Z_t$
 
 ```{r, include=FALSE}
 tabla_ljung_box <- function(residuos) {
@@ -398,62 +400,219 @@ wrap_plots(plot_TS(fit_res), wrap_plots(plot_acf(fit_res, h),plot_pacf(fit_res, 
 
 **Análisis de residuales.**
 
-```{r include=FALSE}
+```{r, include=FALSE}
 ts_trn = ts(data[1:72,3])
 ts_tst = ts(data[73:80,3])
 
 # Estimación
-fit_arima_210 <- forecast::Arima(ts_trn, order = c(2, 1, 0))
-fit_arima_011 <- forecast::Arima(ts_trn, order = c(0, 1, 1))
-fit_arima_211 <- forecast::Arima(ts_trn, order = c(2, 1, 1))
-
-# Estimación de parámetros, AIC, AICc, BIC y erroes 
-summary(fit_arima_210)
-summary(fit_arima_011)
-summary(fit_arima_211)
-
-# Análisis de residuales
-res_arima_210 <- ts(fit_arima_210$residuals)
-res_arima_011 <- ts(fit_arima_011$residuals)
-res_arima_211 <- ts(fit_arima_211$residuals)
-
-plot_TS(res_arima_210) + labs(title = "Residuales (2,1,0)")
-plot_TS(res_arima_011) + labs(title = "Residuales (0,1,1)")
-plot_TS(res_arima_211) + labs(title = "Residuales (2,1,1)")
-
-plot_acf(res_arima_210, 24) + labs(title = "Residuales (2,1,0)")
-plot_pacf(res_arima_210, 24) + labs(title = "Residuales (2,1,0)")
-
-plot_acf(res_arima_011, 24) + labs(title = "Residuales (0,1,1)")
-plot_pacf(res_arima_011, 24) + labs(title = "Residuales (0,1,1)")
-
-plot_acf(res_arima_211, 24) + labs(title = "Residuales (2,1,1)")
-plot_pacf(res_arima_211, 24) + labs(title = "Residuales (2,1,1)")
-
-print("Ljung-Box (2,1,0)");tabla_ljung_box(res_arima_210)
-print("Ljung-Box (0,1,1)");tabla_ljung_box(res_arima_011)
-print("Ljung-Box (2,1,1)");tabla_ljung_box(res_arima_211)
-
-print("Normalidad (2,1,0)");shapiro.test(res_arima_210);jarque.bera.test(res_arima_210)
-print("Normalidad (0,1,1)");shapiro.test(res_arima_011);jarque.bera.test(res_arima_011)
-print("Normalidad (2,1,1)");shapiro.test(res_arima_211);jarque.bera.test(res_arima_211)
-
-```
-
-```{r include=FALSE}
-# experimentacion
-mod4 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
-                        seasonal = list(order = c(1,1,1),period = 4))
-plot_preds(mod4, ts_trn, ts_tst, 1)
-
-mod5 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
-                        seasonal = list(order = c(0,1,1),period = 4))
-plot_preds(mod5, ts_trn, ts_tst, 1)
-
-mod6 <- forecast::Arima(ts_trn, order = c(2, 1, 0), 
+mod1 <- forecast::Arima(ts_trn, order = c(2, 1, 1))
+mod2 <- forecast::Arima(ts_trn, order = c(0, 0, 0), 
+                seasonal = list(order = c(1,1,1),period = 4))
+mod3 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
                         seasonal = list(order = c(1,1,0),period = 4))
-plot_preds(mod6, ts_trn, ts_tst, 1)
+
+# Coeficientes estimados, AIC, AICc, BIC y errores dentro de muestra
+summary(mod1)
+summary(mod2)
+summary(mod3)
+
 ```
+
+Para el modelo ARIMA$(2,1,1)$ se estimó:
+
+| Coeficiente | Estimación | Error Estándar |
+|-------------|------------|----------------|
+| ar1         | -0.1592    | 0.1696         |
+| ar2         | 0.0026     | -0.7966        |
+| ma1         | -0.7966    | 0.1240         |
+
+Para el SARIMA$(0,0,0) \times (1,1,1)_4$:
+
+| Coeficiente | Estimación | Error Estándar |
+|-------------|------------|----------------|
+| sar1        | 0.0381     | 0.1767         |
+| sma1        | -0.8004    | 0.1512         |
+
+Para el SARIMA$(2,1,1) \times (1,1,0)_4$:
+
+| Coeficiente | Estimación | Error Estándar |
+|-------------|------------|----------------|
+| ar1         | -0.0099    | 0.1442         |
+| ar2         | -0.0440    | 0.1442         |
+| ma1         | -0.9119    | 0.0920         |
+| sar1        | -0.4778    | 0.1155         |
+
+Dado que los modelos no tienen el mismo orden de diferenciación, no son comparables mediante criterios de información, aún así los reportamos:
+
+| Modelo                           | d   | D   | AIC    | AICc   | BIC    |
+|----------------------------------|-----|-----|--------|--------|--------|
+| ARIMA$(2,1,1)$                   | 1   | 0   | 780.16 | 780.77 | 789.21 |
+| SARIMA$(0,0,0) \times (1,1,1)_4$ | 0   | 1   | 750.39 | 750.76 | 757.05 |
+| SARIMA$(2,1,1) \times (1,1,0)_4$ | 1   | 1   | 758.8  | 759.79 | 769.83 |
+
+```{r, include=FALSE}
+# Condiciones de invertibilidad y causalidad
+raices_inversas <- function(coefs, signo) {
+  coefs <- coefs[seq_len(max(c(0, which(abs(coefs) > 1e-8))))]  # quita ceros finales
+  if (length(coefs) == 0) return(complex(0))
+  1 / polyroot(c(1, signo * coefs))
+}
+
+verificar_arma <- function(fit) {
+  b <- coef(fit)
+  comps <- list(
+    "AR no estacional" = list(patron = "^ar[0-9]+$",  signo = -1, cond = "Causalidad"),
+    "MA no estacional" = list(patron = "^ma[0-9]+$",  signo = +1, cond = "Invertibilidad"),
+    "AR estacional"    = list(patron = "^sar[0-9]+$", signo = -1, cond = "Causalidad"),
+    "MA estacional"    = list(patron = "^sma[0-9]+$", signo = +1, cond = "Invertibilidad")
+  )
+  res <- lapply(names(comps), function(nm) {
+    cp <- comps[[nm]]
+    co <- b[grepl(cp$patron, names(b))]
+    r  <- raices_inversas(co, cp$signo)
+    if (length(r) == 0) return(NULL)
+    data.frame(componente = nm,
+               condicion  = cp$cond,
+               raiz_inv = ifelse(abs(Im(r)) < 1e-8,
+                                 sprintf("%.4f", Re(r)),
+                                 sprintf("%.4f %s %.4fi", Re(r), ifelse(Im(r) < 0, "-", "+"), abs(Im(r)))),
+               modulo     = round(Mod(r), 4),
+               cumple     = Mod(r) < 1)
+  })
+  do.call(rbind, res)
+}
+
+lapply(list(mod1 = mod1, mod2 = mod2, mod3 = mod3), verificar_arma)
+```
+
+También es importante verificar las condiciones de invertibilidad y causalidad, así que las reportamos en una tabla:
+
+```{r tabla-raices, echo=FALSE}
+library(knitr)
+library(kableExtra)
+
+mods  <- list("ARIMA(2,1,1)"           = mod1,
+              "ARIMA(0,0,0)(1,1,1)[4]" = mod2,
+              "ARIMA(2,1,1)(1,1,0)[4]" = mod3)
+
+tabla <- dplyr::bind_rows(lapply(mods, verificar_arma), .id = "modelo")
+tabla$cumple <- ifelse(tabla$cumple, "Sí", "No")
+
+tab <- kbl(tabla[, -1], booktabs = TRUE, row.names = FALSE,
+           col.names = c("Componente", "Condición", "Raíz inversa", "Módulo", "Cumple"),
+           align = "llrrc",
+           caption = "Raíces inversas de los polinomios AR y MA por modelo") |>
+  kable_styling(full_width = FALSE,
+                bootstrap_options = c("striped", "condensed"),
+                latex_options = "hold_position") |>
+  pack_rows(index = table(factor(tabla$modelo, levels = names(mods))))
+
+# Resalta raíces casi unitarias (módulo >= 0.97) o condiciones que no se cumplen
+alerta <- which(tabla$modulo >= 0.97 | tabla$cumple == "No")
+if (length(alerta)) tab <- row_spec(tab, alerta, bold = TRUE, color = "red")
+
+tab
+```
+
+Podemos ver que para cada modelo quedan verificadas la causalidad e invertibilidad, por lo que procedemos a analizar los residuales.
+
+```{r, include=FALSE}
+# Análisis de residuales
+res_m1 <- ts(mod1$residuals)
+res_m2 <- ts(mod2$residuals)
+res_m3 <- ts(mod3$residuals)
+
+plot_TS(res_m1) + labs(title = "Residuales m1")
+plot_TS(res_m2) + labs(title = "Residuales m2")
+plot_TS(res_m3) + labs(title = "Residuales m3")
+
+plot_acf(res_m1, 24) + labs(title = "ACF m1")
+plot_pacf(res_m1, 24) + labs(title = "PACF m1")
+
+plot_acf(res_m2, 24) + labs(title = "ACF m2")
+plot_pacf(res_m2, 24) + labs(title = "PACF m2")
+
+plot_acf(res_m3, 24) + labs(title = "ACF m3")
+plot_pacf(res_m3, 24) + labs(title = "PACF m3")
+
+print("Ljung-Box modelo 1");tabla_ljung_box(res_m1)
+print("Ljung-Box modelo 2");tabla_ljung_box(res_m2)
+print("Ljung-Box modelo 3");tabla_ljung_box(res_m3)
+
+print("Normalidad modelo 1");shapiro.test(res_m1);jarque.bera.test(res_m1)
+print("Normalidad modelo 2");shapiro.test(res_m2);jarque.bera.test(res_m2)
+print("Normalidad modelo 3");shapiro.test(res_m3);jarque.bera.test(res_m3)
+```
+
+```{r residuales-prep, include=FALSE}
+#Análisis de residuales
+# Residuales sin las primeras d + D·s observaciones
+recortar <- function(m) {
+  r  <- residuals(m)
+  n0 <- m$arma[6] + m$arma[5] * m$arma[7]   # d + s·D
+  if (n0 > 0) r <- r[-(1:n0)]
+  ts(r)
+}
+
+res <- lapply(list(m1 = mod1, m2 = mod2, m3 = mod3), recortar)
+```
+
+```{r residuales-graf, echo=FALSE, fig.width=10, fig.height=7.5, out.width="100%", fig.align="center"}
+graficas <- unlist(lapply(names(res), function(n) list(
+  plot_TS(res[[n]])       + labs(title = paste("Residuales", n)),
+  plot_acf(res[[n]], 24)  + labs(title = paste("ACF", n)),
+  plot_pacf(res[[n]], 24) + labs(title = paste("PACF", n))
+)), recursive = FALSE)
+
+wrap_plots(graficas, ncol = 3, widths = c(2, 1, 1)) &
+  theme(plot.title = element_text(size = 10),
+        axis.text  = element_text(size = 8))
+```
+
+```{r residuales-pruebas, echo=FALSE}
+# Ljung-Box
+lb <- dplyr::bind_rows(lapply(res, tabla_ljung_box), .id = "Modelo")
+
+kbl(lb[, -1], digits = 4, booktabs = TRUE, row.names = FALSE,
+    caption = "Prueba de Ljung-Box sobre los residuales") |>
+  kable_styling(full_width = FALSE, latex_options = "hold_position") |>
+  pack_rows(index = table(factor(lb$Modelo, levels = names(res))))
+
+# Normalidad: una fila por modelo
+norm <- do.call(rbind, lapply(names(res), function(n) {
+  sw <- shapiro.test(res[[n]])
+  jb <- tseries::jarque.bera.test(res[[n]])
+  data.frame(Modelo = n, sw$statistic, sw$p.value, jb$statistic, jb$p.value)
+}))
+
+kbl(norm, digits = 4, booktabs = TRUE, row.names = FALSE,
+    col.names = c("Modelo", "Estadístico", "p-valor", "Estadístico", "p-valor"),
+    caption = "Pruebas de normalidad de los residuales") |>
+  kable_styling(full_width = FALSE, latex_options = "hold_position") |>
+  add_header_above(c(" " = 1, "Shapiro-Wilk" = 2, "Jarque-Bera" = 2))
+```
+
+En el modelo ARIMA$(2,1,1)$ se aprecia una tendencia residual muy ligera hacia el final de la serie, mientras que en los correlogramas no se detecta algún problema, ya que todos los rezagos quedan dentro de las bandas.
+
+En la prueba de Ljung Box, obtenemos p-values altos, así que no se rechaza que los residuales no tengan autocorrelación. Finalmente con una confianza a=0.05, Shapiro-Wilk rechaza que los datos sigan una distribución normal, mientras que Jarque-Bera no rechaza.
+
+En el modelo SARIMA$(0,0,0) \times (1,1,1)_4$ la tendencia residual se hace evidente, así mismo, el lag 6 sobresale en ambos correlogramas, indicando que hubo un comportamiento estacional que no logramos retirar.
+
+En la prueba de Ljung Box, todos los p-values son altos, por lo que no existe evidencia de que los residuales no tengan autocorrelación. En las pruebas de normalidad encontramos p-values altos para Shapiro-Wilk y Jarque-Bera, por lo que no rechazamos que los datos vengan de una distribución normal.
+
+Por último, en el modelo SARIMA$(2,1,1) \times (1,1,0)_4$ no se aprecia que quede alguna tendencia residual, sin embargo, encontramos que el rezago 8 es significativo en ambos correlogramos, indicando que no logramos remover esa componente estacional.
+
+La prueba de Ljung Box es reveladora, encontramos que para los lags 8, 12 y 16 los p-values son menores que el nivel de confianza a=0.05, indicando la presencia de autocorrealación residual. En las pruebas de normalidad encontramos los p-values más altos, por lo que no rechazamos que los datos sigan una distribución normal.
+
+**Discusión**: ninguno de los modelos propuestos tienen resultados completamente satisfactorios, al contrastar todas las evidencias, encontramos 3 problemas que persisten:
+
+1.  Tendencia residual: los modelos más simples como el ARIMA y el SARIMA$(0,0,0) \times (1,1,1)_4$ no logran capturar el comportamiento de la tendencia que se presenta en los últimos años.
+
+2.  Estacionalidad residual: los modelos SARIMA no logran modelar el comportamiento estacional, esto se revela a partir de los autocorrelogramas, donde encontramos picos significativos en los rezagos de ambos correlogramas.
+
+3.  Comportamiento no capturado: el modelo más sofisticado, SARIMA$(2,1,1) \times (1,1,0)_4$ , no obtuvo un buen desempeño en la prueba de Ljung-box, apuntando a que existe un comportamiento que no logra capturar.
+
+En la siguiente sección proponemos un modelo mucho más agresivo.
 
 ### 4,5,6
 
@@ -479,7 +638,6 @@ wrap_plots(plot_acf(ts_diff, h),plot_pacf(ts_diff, h),ncol=2)
 # ACF : lag significativo: 4. Q = 1, q = 0
 ## Al ser una serie triplemente diferenciada. D = 3 y d = 0
 ```
-
 
 Para este modelo se realizó un proceso un tanto agresivo, ya que se aplicó una diferencia triple a la serie original dada por la expresión $Y_t = (1 - B^4)^3 X_t$. Cabe mencionar que primero se verificó si podia encontrarse un modelo decente con una sola diferencia (diferencia interanual de viajes en su respectivo trimestre) o incluso una doble diferencia. Se decidió la triple diferencia ya que nos proporcionó el mejor modelo de todos los comparados. Como resultado obtuvimos una serie estacionaria con únicamente rezagos significativos estacionales de frecuencia 4 lo cual justifica $p=0,d=0$ y $q=0$. Analizando el ACF se observó un único rezago estacional ($Q=1$), mientras que el PACF mostró tres rezagos estacionales ($P =3$). La transformación justifica $D = 3$ para la serie original de entrenamiento.
 
@@ -535,4 +693,3 @@ wrap_plots(plot_preds(fit, ts_trn, ts_tst, n0)+labs(title = "SARIMA"),
            )
 
 ```
-
