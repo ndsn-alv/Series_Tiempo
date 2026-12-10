@@ -642,4 +642,160 @@ p_ets <- plot_preds(fit_ets, ts_trn, ts_tst, n0 = 1) +
   theme(legend.position = "bottom")
 ```
 
-Con base en el RMSE fuera de muestra, el menor error de predicción corresponde al enfoque **`r mejor_enfoque`** (**`r mejor_modelo`**, $\text{RMSE} =$ `r sprintf("%.2f", tab_4d$RMSE[mejor_idx])`), frente a `r sprintf("%.2f", m_man["RMSE"])` del modelo manual, `r sprintf("%.2f", m_auto["RMSE"])` de `auto.arima()` y `r sprintf("%.2f", m_ets["RMSE"])` de **`r nom_ets`**. Asimismo, conviene contrastar la amplitud media de los intervalos de predicción al 95% (`r sprintf("%.2f", m_man["Ancho_IC"])` para el modelo manual frente a `r sprintf("%.2f", m_auto["Ancho_IC"])` en `auto.arima()` y `r sprintf("%.2f", m_ets["Ancho_IC"])` en **`r nom_ets`**): debido a la triple diferenciación estacional ($D = 3$), la varianza del pronóstico del modelo manual crece con mayor rapidez conforme aumenta el horizonte, lo cual refleja mayor incertidumbre acumulada respecto a especificaciones más parsimoniosas.
+Con base en el desempeño fuera de muestra, el menor error de predicción corresponde a **`r nom_ets`** ($\text{RMSE} =$ `r sprintf("%.2f", m_ets["RMSE"])`, $\text{MAPE} =$ `r sprintf("%.2f", m_ets["MAPE"])`%), superando tanto al modelo manual $\text{SARIMA}(0,0,0)\times(3,3,1)_4$ ($\text{RMSE} =$ `r sprintf("%.2f", m_man["RMSE"])`) como a la selección automática de `auto.arima()` ($\text{RMSE} =$ `r sprintf("%.2f", m_auto["RMSE"])`). El ajuste automático colapsó en un modelo **`r nom_auto`** de pronóstico constante debido a que la serie se mantuvo relativamente plana antes de 2011 y exhibe una estacionalidad moderada, suponemos que eso llevó a las pruebas internas a fijar $d = 0$ y $D = 0$, subestimando el crecimiento reciente. Por su parte, la triple diferenciación estacional ($D = 3$) del modelo manual resulta demasiado agresiva: no aporta ventaja en precisión puntual frente al enfoque de espacio de estados y amplía considerablemente la incertidumbre acumulada a lo largo del horizonte (amplitud media del IC al 95% de `r sprintf("%.2f", m_man["Ancho_IC"])` frente a `r sprintf("%.2f", m_ets["Ancho_IC"])` en **`r nom_ets`**). Por lo tanto, seleccionamos **`r nom_ets`** como modelo final para generar los pronósticos de la siguiente sección.
+
+### 5. Reestimación del modelo final y pronósticos (2018 Q1 -- 2019 Q4)
+
+Con base en el desempeño predictivo fuera de muestra de la sección anterior, se reestimó el modelo de espacio de estados **$\text{ETS}(M,A,M)$** (error multiplicativo, tendencia aditiva y estacionalidad multiplicativa) empleando la serie completa de 80 observaciones (1998 Q1 a 2017 Q4) para generar pronósticos a un horizonte de $h = 8$ trimestres (2018 Q1 a 2019 Q4).
+
+```{r sec5-reestimacion-pronostico, include=FALSE}
+# Reestimación de ETS(MAM) con la serie completa (1998 Q1 - 2017 Q4)
+fit_final <- forecast::ets(adelaide_ts, model = "MAM")
+
+# Parámetros de suavizamiento, estados iniciales principales y error relativo
+par_ets   <- fit_final$par
+sigma_rel <- sqrt(fit_final$sigma2)
+
+tab_par_ets <- data.frame(
+  Parametro = c(
+    "$\\alpha$ (suavizamiento de nivel)",
+    "$\\beta$ (suavizamiento de tendencia)",
+    "$\\gamma$ (suavizamiento estacional)",
+    "$\\ell_0$ (nivel inicial)",
+    "$b_0$ (tendencia inicial)",
+    "$\\hat{\\sigma}$ (desviación estándar del error relativo)"
+  ),
+  Estimacion = c(
+    par_ets[["alpha"]],
+    par_ets[["beta"]],
+    par_ets[["gamma"]],
+    par_ets[["l"]],
+    par_ets[["b"]],
+    sigma_rel
+  ),
+  row.names = NULL
+)
+
+# Diagnóstico de autocorrelación en los residuales de innovación del modelo final
+res_final <- residuals(fit_final, type = "innovation")
+lb_f8  <- Box.test(res_final, lag = 8,  type = "Ljung-Box", fitdf = 3)
+lb_f12 <- Box.test(res_final, lag = 12, type = "Ljung-Box", fitdf = 3)
+lb_f16 <- Box.test(res_final, lag = 16, type = "Ljung-Box", fitdf = 3)
+
+# Pronósticos a h = 8 trimestres con intervalos al 95% (semilla fija para reproducibilidad)
+set.seed(123)
+fc_final <- forecast::forecast(fit_final, h = 8, level = 95)
+
+# Fechas y etiquetas trimestrales para 2018 Q1 - 2019 Q4
+fechas_fut <- seq.Date(from = as.Date("2018-01-01"), by = "quarter", length.out = 8)
+trim_fut   <- paste0(format(fechas_fut, "%Y"), " Q",
+                     (as.numeric(format(fechas_fut, "%m")) - 1) %/% 3 + 1)
+
+tab_fc_final <- data.frame(
+  Trimestre  = trim_fut,
+  Pronostico = as.numeric(fc_final$mean),
+  LI_95      = as.numeric(fc_final$lower[, 1]),
+  LS_95      = as.numeric(fc_final$upper[, 1]),
+  Ancho_IC   = as.numeric(fc_final$upper[, 1]) - as.numeric(fc_final$lower[, 1])
+)
+
+# Resumen numérico para el texto dinámico (también reutilizado en la Sección 6)
+ult_obs   <- as.numeric(tail(adelaide_ts, 1))
+prom_2017 <- mean(as.numeric(tail(adelaide_ts, 4)))
+prom_2018 <- mean(tab_fc_final$Pronostico[1:4])
+prom_2019 <- mean(tab_fc_final$Pronostico[5:8])
+ancho_h1  <- tab_fc_final$Ancho_IC[1]
+ancho_h8  <- tab_fc_final$Ancho_IC[8]
+inc_ancho <- (ancho_h8 / ancho_h1 - 1) * 100
+```
+
+#### Parámetros reestimados y verificación de ajuste
+
+La tabla siguiente reporta los parámetros estimados por máxima verosimilitud para $\text{ETS}(M,A,M)$ sobre la serie completa ($\text{AIC} =$ `r sprintf("%.2f", AIC(fit_final))`, $\text{BIC} =$ `r sprintf("%.2f", BIC(fit_final))`). Los parámetros de suavizamiento del nivel ($\hat{\alpha} =$ `r sprintf("%.4f", par_ets[["alpha"]])`) y de la tendencia ($\hat{\beta} =$ `r sprintf("%.4f", par_ets[["beta"]])`) reflejan una actualización gradual ante nueva información, mientras que un parámetro estacional prácticamente nulo ($\hat{\gamma} =$ `r sprintf("%.4f", par_ets[["gamma"]])`) indica que el patrón trimestral se mantiene estable a lo largo del periodo histórico, con una desviación estándar relativa del error de `r sprintf("%.2f", sigma_rel * 100)`%.
+
+```{r sec5-tabla-params}
+kbl(tab_par_ets, digits = 4, booktabs = TRUE, escape = FALSE, row.names = FALSE,
+    align = "lr",
+    col.names = c("Parámetro", "Estimación"),
+    caption = "Parámetros reestimados del modelo ETS(M,A,M) con la serie completa (1998 Q1--2017 Q4)") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
+```
+
+Al evaluar los residuales mediante la prueba de Ljung-Box (ajustando 3 grados de libertad por los parámetros de suavizamiento $\alpha, \beta, \gamma$), se detecta evidencia de cierta autocorrelación residual de corto plazo en $h = 8$ ($p =$ `r sprintf("%.3f", lb_f8$p.value)` con $\alpha = 0.05$), pero no se rechaza la hipótesis de ausencia de autocorrelación en horizontes mayores como $h = 12$ ($p =$ `r sprintf("%.3f", lb_f12$p.value)`) ni $h = 16$ ($p =$ `r sprintf("%.3f", lb_f16$p.value)`). Esto sugiere que el modelo captura adecuadamente la dinámica principal de la serie, aunque conserva una ligera dependencia residual asociada al cambio de pendiente posterior a 2011.
+
+#### Pronósticos puntuales e intervalos de predicción al 95%
+
+En el cuadro y la gráfica siguientes se presentan los pronósticos puntuales y sus intervalos de predicción al 95% para los ocho trimestres posteriores al periodo observado.
+
+```{r sec5-tabla-fc}
+kbl(tab_fc_final, digits = 2, booktabs = TRUE, row.names = FALSE, align = "lrrrr",
+    col.names = c("Trimestre", "Pronóstico", "LI 95%", "LS 95%", "Amplitud IC 95%"),
+    caption = "Pronósticos puntuales e intervalos de predicción al 95% para viajes a Adelaide (miles)") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
+```
+
+```{r sec5-graf-fc, fig.width=8.5, fig.height=3.4, out.width="95%"}
+df_hist <- data.frame(
+  fecha = fechas,
+  x     = as.numeric(adelaide_ts),
+  serie = "Observado"
+)
+
+df_fut <- data.frame(
+  fecha = fechas_fut,
+  x     = tab_fc_final$Pronostico,
+  li    = tab_fc_final$LI_95,
+  ls    = tab_fc_final$LS_95
+)
+
+# Unir el último dato observado (2017 Q4) con el primer pronóstico (2018 Q1)
+df_fc_linea <- rbind(
+  data.frame(fecha = tail(fechas, 1), x = ult_obs, serie = "Pronóstico"),
+  data.frame(fecha = fechas_fut,      x = df_fut$x, serie = "Pronóstico")
+)
+
+ggplot() +
+  geom_ribbon(data = df_fut, aes(x = fecha, ymin = li, ymax = ls),
+              fill = "steelblue", alpha = 0.25) +
+  geom_line(data = df_hist, aes(x = fecha, y = x, colour = serie), linewidth = 0.55) +
+  geom_point(data = df_hist, aes(x = fecha, y = x), colour = "darkred", size = 0.7) +
+  geom_line(data = df_fc_linea, aes(x = fecha, y = x, colour = serie), linewidth = 0.65) +
+  geom_point(data = df_fut, aes(x = fecha, y = x), colour = "darkblue", size = 0.9) +
+  geom_vline(xintercept = tail(fechas, 1), linetype = "dashed", colour = "grey45", linewidth = 0.4) +
+  scale_colour_manual(values = c("Observado" = "red", "Pronóstico" = "darkblue")) +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+  labs(
+    title  = "Pronóstico de viajes domésticos a Adelaide con ETS(M,A,M) (IC 95%)",
+    x      = "Año",
+    y      = "Miles de viajes",
+    colour = "Serie"
+  ) +
+  theme_minimal() +
+  tema_compacto +
+  theme(legend.position = "bottom",
+        axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+#### Interpretación de resultados, incertidumbre y limitaciones
+
+- **Evolución esperada de la serie:** El modelo proyecta la tendencia ascendente observada desde 2011 junto con el patrón estacional trimestral, con mayores flujos en el primer y cuarto trimestres y descensos relativos en el segundo y tercero. Frente al promedio trimestral registrado en 2017 (`r sprintf("%.2f", prom_2017)` miles de viajes), los pronósticos anticipan un promedio de `r sprintf("%.2f", prom_2018)` miles en 2018 y de `r sprintf("%.2f", prom_2019)` miles en 2019.
+- **Comportamiento de la incertidumbre:** Los intervalos de predicción al 95% se ensanchan conforme aumenta el tiempo, pasando de una amplitud de `r sprintf("%.2f", ancho_h1)` miles de viajes en 2018 Q1 a `r sprintf("%.2f", ancho_h8)` miles en 2019 Q4 (un incremento de `r sprintf("%.1f", inc_ancho)`%). Debido al componente de error multiplicativo, la amplitud también oscila ligeramente con la estación, contrayéndose en los trimestres de menor nivel (Q2 y Q3) y expandiéndose en los picos de Q1 y Q4.
+- **Limitaciones del modelo:** En primer lugar, la tendencia aditiva sin amortiguamiento supone que el ritmo de crecimiento estimado se sostendrá de forma lineal en el futuro, lo cual podría sobreestimar la demanda si el auge turístico posterior a 2011 se desacelera. En segundo lugar, el tamaño de muestra es relativamente moderado (80 observaciones trimestrales) y atraviesa un cambio de pendiente en la segunda mitad del periodo, lo que reduce la precisión de los estados estimados y se refleja en la leve autocorrelación residual detectada en $h = 8$. Finalmente, al tratarse de un enfoque de una sola variable, no incorpora variables externas (precios, tipo de cambio, ingreso disponible, campañas de promoción o choques externos imprevistos), por lo que sus pronósticos son válidos únicamente bajo el supuesto de estabilidad estructural.
+
+### 6. Discusión de resultados
+
+El análisis de los viajes domésticos trimestrales a Adelaide (1998 Q1-2017 Q4) puso de manifiesto una serie con una dinámica no lineal: un comportamiento relativamente estable durante los primeros trece años seguido de un crecimiento sostenido a partir de 2011, acompañado de una estacionalidad anual moderada detectada mediante el periodograma ($f = 0.25$, periodo de 4 trimestres). Esta combinación explica por qué los modelos ARIMA/SARIMA enfrentaron dificulatades en el diagnóstico: mientras un $\text{ARIMA}(2,1,1)$ eliminó la autocorrelación residual pero dejó una ligera tendencia en el tramo final y falta de normalidad, las variantes estacionales mostraron dependencia residual en rezagos altos o requirieron diferenciaciones excesivas.
+
+En este contexto, el modelo de espacio de estados **$\text{ETS}(M,A,M)$** ofrece la representación más adecuada del comportamiento de la serie. Su estructura descompone explícitamente el nivel, la tendencia aditiva y los factores estacionales multiplicativos sin necesidad de imponer diferenciaciones de orden alto. 
+
+Los parámetros reestimados con la serie completa resultan coherentes con lo observado en el análisis exploratorio: valores moderados de suavizamiento para nivel ($\hat{\alpha} =$ `r sprintf("%.4f", par_ets[["alpha"]])`) y tendencia ($\hat{\beta} =$ `r sprintf("%.4f", par_ets[["beta"]])`) permiten absorber el cambio de pendiente posterior a 2011 de forma gradual, mientras que un parámetro estacional prácticamente nulo ($\hat{\gamma} =$ `r sprintf("%.4f", par_ets[["gamma"]])`) refleja un patrón trimestral estable a lo largo del tiempo (con mayores flujos en Q1 y Q4 y menores en Q2 y Q3). Aunque la prueba de Ljung-Box sobre los residuales del ajuste completo advierte una ligera dependencia residual en $h = 8$ ($p =$ `r sprintf("%.3f", lb_f8$p.value)`), no rechaza ruido blanco en horizontes mayores ($p =$ `r sprintf("%.3f", lb_f12$p.value)` en $h = 12$ y $p =$ `r sprintf("%.3f", lb_f16$p.value)` en $h = 16$).
+
+En términos de capacidad predictiva fuera de muestra ($h = 8$, 2016 Q1--2017 Q4), el desempeño de **$\text{ETS}(M,A,M)$** fue satisfactorio y superior al de las alternativas evaluadas. Alcanzó el menor error de pronóstico ($\text{RMSE} =$ `r sprintf("%.2f", m_ets["RMSE"])` miles de viajes, $\text{MAE} =$ `r sprintf("%.2f", m_ets["MAE"])` y un error porcentual medio de apenas `r sprintf("%.2f", m_ets["MAPE"])`%), mejorando claramente frente al modelo manual $\text{SARIMA}(0,0,0)\times(3,3,1)_4$ ($\text{RMSE} =$ `r sprintf("%.2f", m_man["RMSE"])`) y frente a la selección automática de `auto.arima()` ($\text{RMSE} =$ `r sprintf("%.2f", m_auto["RMSE"])`). Más aún, consiguió intervalos de predicción al 95% sustancialmente más estrechos que el modelo SARIMA triplemente diferenciado (amplitud media de `r sprintf("%.2f", m_ets["Ancho_IC"])` frente a `r sprintf("%.2f", m_man["Ancho_IC"])`), evitando la explosión de varianza asociada a la sobrediferenciación. Al proyectar hacia 2018--2019 con la serie completa, el modelo anticipa una continuidad ordenada del crecimiento, pasando de un promedio trimestral de `r sprintf("%.2f", prom_2017)` miles de viajes en 2017 a `r sprintf("%.2f", prom_2018)` en 2018 y `r sprintf("%.2f", prom_2019)` en 2019.
+
+No obstante, el análisis presenta limitaciones relevantes que deben considerarse al interpretar los pronósticos:
+
+- **Tendencia no amortiguada:** La especificación $\text{ETS}(M,A,M)$ no contempla si el impulso turístico observado desde 2011 se estabiliza o desacelera, es posible que los pronósticos puntuales tiendan a sobreestimar la demanda en horizontes largos.
+- **Cambio estructural y tamaño de muestra:** La serie consta de 80 observaciones trimestrales atravesadas por un cambio de pendiente alrededor de 2011, lo que limita la precisión de los estados estimados y contribuye a la leve autocorrelación residual detectada en $h = 8$.
+- **Enfoque estrictamente univariado:** El modelo no incorpora variables explicativas (tarifas aéreas, tipo de cambio, ingreso de los hogares, calendario de eventos o campañas de promoción turística) ni contempla choques externos imprevistos, por lo que sus pronósticos e intervalos solo son confiables bajo el supuesto de continuidad estructural.

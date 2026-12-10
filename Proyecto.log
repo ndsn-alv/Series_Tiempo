@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.10)  10 DEC 2026 15:29
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.10)  10 DEC 2026 16:08
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -630,7 +630,17 @@ File: Proyecto_files/figure-latex/sec4-graf-preds-1.pdf Graphic file (type pdf)
 <use Proyecto_files/figure-latex/sec4-graf-preds-1.pdf>
 Package pdftex.def Info: Proyecto_files/figure-latex/sec4-graf-preds-1.pdf  used on input line 578.
 (pdftex.def)             Requested size: 446.26582pt x 325.22026pt.
-[7] [8 <./Proyecto_files/figure-latex/sec4-graf-preds-1.pdf>] (./Proyecto.aux
+[7]
+
+LaTeX Warning: `!h' float specifier changed to `!ht'.
+
+[8 <./Proyecto_files/figure-latex/sec4-graf-preds-1.pdf>]
+<Proyecto_files/figure-latex/sec5-graf-fc-1.pdf, id=122, 614.295pt x 244.915pt>
+File: Proyecto_files/figure-latex/sec5-graf-fc-1.pdf Graphic file (type pdf)
+<use Proyecto_files/figure-latex/sec5-graf-fc-1.pdf>
+Package pdftex.def Info: Proyecto_files/figure-latex/sec5-graf-fc-1.pdf  used on input line 682.
+(pdftex.def)             Requested size: 446.26582pt x 177.92317pt.
+[9 <./Proyecto_files/figure-latex/sec5-graf-fc-1.pdf>] [10] [11] (./Proyecto.aux
 LaTeX Info: Redefining \. on input line 11.
 LaTeX Info: Redefining \% on input line 11.
 )
@@ -643,18 +653,18 @@ LaTeX Warning: There were multiply-defined labels.
 
  ) 
 Here is how much of TeX's memory you used:
- 14237 strings out of 468851
- 233595 string characters out of 5449547
- 673618 words of memory out of 5000000
- 43236 multiletter control sequences out of 15000+600000
- 693521 words of font info for 95 fonts, out of 8000000 for 9000
+ 14269 strings out of 468851
+ 234543 string characters out of 5449547
+ 674220 words of memory out of 5000000
+ 43256 multiletter control sequences out of 15000+600000
+ 699500 words of font info for 97 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 88i,12n,93p,1481b,541s stack positions out of 10000i,1000n,20000p,200000b,200000s
-<c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx9.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi7.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr7.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtk10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb>
-Output written on Proyecto.pdf (8 pages, 402762 bytes).
+ 88i,12n,93p,1481b,542s stack positions out of 10000i,1000n,20000p,200000b,200000s
+<c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx9.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi7.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi9.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr6.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr7.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr9.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtk10.pfb><c:/Users/israr/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb>
+Output written on Proyecto.pdf (11 pages, 447958 bytes).
 PDF statistics:
- 206 PDF objects out of 1000 (max. 8388607)
- 153 compressed objects within 2 object streams
- 31 named destinations out of 1000 (max. 500000)
- 76 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 256 PDF objects out of 1000 (max. 8388607)
+ 193 compressed objects within 2 object streams
+ 41 named destinations out of 1000 (max. 500000)
+ 97 words of extra memory for PDF output out of 10000 (max. 10000000)
 
