@@ -1,61 +1,75 @@
 ---
 title: "Proyecto Series"
-output: pdf_document 
+author: "de Silva Nacenta Nicolás, García Maya Ximena, Rodríguez Donato Israel"
+output: pdf_document
+lang: es
 ---
 
 ```{r setup, include=FALSE}
-
-rm(list = ls(all.names = T))
+rm(list = ls(all.names = TRUE))
 gc()
 
 knitr::opts_chunk$set(
-	echo = FALSE,
-	message = FALSE,
-	warning = FALSE
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
 )
 
-### FUNCIONES
+### LIBRERÍAS
+library(ggplot2)
+library(dplyr)
+library(forecast)
+library(tseries)
+library(TSA)
+library(patchwork)
+library(kableExtra)
+library(knitr)
 
-# Graficar Series de Tiempo
+### TEMA COMPACTO
+tema_compacto <- theme(
+  plot.title = element_text(size = 9),
+  axis.title = element_text(size = 8),
+  axis.text  = element_text(size = 7)
+)
 
-plot_TS = function(mod){
-  vals=as.data.frame(mod)           
-  t=time(mod)
-  vals$t=t
-  
-  p=ggplot(vals, aes(x = t, y = x)) +
-  geom_point(size=.75, colour = "darkred") +
-  geom_line(size=.5,colour = "red") +
-  theme_minimal()
-  return(p)
+### FUNCIONES AUXILIARES
+
+# Graficar serie de tiempo
+plot_TS <- function(mod) {
+  vals <- data.frame(
+    t = as.numeric(time(mod)),
+    x = as.numeric(mod)
+  )
+  ggplot(vals, aes(x = t, y = x)) +
+    geom_point(size = 0.7, colour = "darkred") +
+    geom_line(linewidth = 0.5, colour = "red") +
+    theme_minimal()
 }
 
-# Graficar serie con fechas y zoom opcional
-# x: serie numérica | fechas: vector Date del mismo largo
-# desde, hasta: "AAAA-MM-DD" (opcionales) | suavizar: añade curva loess
-plot_TS_fechas = function(x, fechas, desde = NULL, hasta = NULL, suavizar = FALSE){
-  df = data.frame(t = fechas, x = as.numeric(x))
-  if(!is.null(desde)) df = df[df$t >= as.Date(desde), ]
-  if(!is.null(hasta)) df = df[df$t <= as.Date(hasta), ]
+# Graficar serie con fechas reales y suavizamiento LOESS opcional
+plot_TS_fechas <- function(x, fechas, desde = NULL, hasta = NULL, suavizar = FALSE) {
+  df <- data.frame(t = fechas, x = as.numeric(x))
+  if (!is.null(desde)) df <- df[df$t >= as.Date(desde), ]
+  if (!is.null(hasta)) df <- df[df$t <= as.Date(hasta), ]
 
-  etiq_trim = function(d){
+  etiq_trim <- function(d) {
     paste0(format(d, "%Y"), " Q", (as.numeric(format(d, "%m")) - 1) %/% 3 + 1)
   }
 
-  p = ggplot(df, aes(x = t, y = x)) +
-    geom_line(linewidth = .5, colour = "red") +
-    geom_point(size = .75, colour = "darkred")
+  p <- ggplot(df, aes(x = t, y = x)) +
+    geom_line(linewidth = 0.5, colour = "red") +
+    geom_point(size = 0.75, colour = "darkred")
 
-  if(suavizar){
-    p = p + geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
-                        colour = "black", linewidth = .75)
+  if (suavizar) {
+    p <- p + geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+                         colour = "black", linewidth = 0.7)
   }
 
-  # Ventana corta: una marca por trimestre. Ventana larga: una marca cada 2 años.
-  if(nrow(df) <= 20){
-    p = p + scale_x_date(breaks = df$t, labels = etiq_trim(df$t))
+  if (nrow(df) <= 20) {
+    p <- p + scale_x_date(breaks = df$t, labels = etiq_trim(df$t))
   } else {
-    p = p + scale_x_date(date_breaks = "2 years", date_labels = "%Y")
+    p <- p + scale_x_date(date_breaks = "2 years", date_labels = "%Y")
   }
 
   p + theme_minimal() +
@@ -63,67 +77,69 @@ plot_TS_fechas = function(x, fechas, desde = NULL, hasta = NULL, suavizar = FALS
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
 }
 
-# Graficasr ACF y PACF
+# Graficar ACF y PACF en rezagos enteros (independiente de la frecuencia)
+plot_acf <- function(x, h) {
+  x_num  <- as.numeric(x)
+  n      <- length(x_num)
+  acf_ts <- stats::acf(x_num, lag.max = h, plot = FALSE)
+  acf_df <- data.frame(
+    lag = acf_ts$lag[-1, 1, 1],
+    val = acf_ts$acf[-1, 1, 1]
+  )
+  ic <- 1.96 / sqrt(n)
 
-plot_acf =function(ts, h){
-  n=length(ts)
-  acf_ts = acf(ts,lag.max=h,plot=F)
-  lag = acf_ts$lag[,1,]
-  val = acf_ts$acf[,1,]
-  u = rep(1.96/sqrt(n),h)
-  l = -u
-  acf_df = data.frame(lag,val,u,l)  
-
-  p=ggplot(data=acf_df)+
-    geom_point(aes(x=lag,y=val),size=1)+
-    geom_segment(aes(x = lag, y = 0, yend = val))+
-    geom_line(aes(x=lag,y=u),linetype=2,col='darkred')+
-    geom_line(aes(x=lag,y=l),linetype=2,col='darkred')+
-    geom_hline(yintercept=0)+
-    theme_minimal()+
-    labs(x=expression(h),y=expression(ACF))
-  return(p)
+  ggplot(acf_df, aes(x = lag, y = val)) +
+    geom_segment(aes(x = lag, xend = lag, y = 0, yend = val)) +
+    geom_point(size = 0.9) +
+    geom_hline(yintercept = c(ic, -ic), linetype = 2, colour = "darkred") +
+    geom_hline(yintercept = 0) +
+    theme_minimal() +
+    labs(x = expression(h), y = "ACF")
 }
 
-plot_pacf =function(ts, h){
-  n=length(ts)
-  pacf_ts = pacf(ts,lag.max=h,plot=F)
-  lag = pacf_ts$lag[,1,]
-  val = pacf_ts$acf[,1,]
-  u = rep(1.96/sqrt(n),h)
-  l = -u
-  pacf_df = data.frame(lag,val,u,l)  
+plot_pacf <- function(x, h) {
+  x_num   <- as.numeric(x)
+  n       <- length(x_num)
+  pacf_ts <- stats::pacf(x_num, lag.max = h, plot = FALSE)
+  pacf_df <- data.frame(
+    lag = pacf_ts$lag[, 1, 1],
+    val = pacf_ts$acf[, 1, 1]
+  )
+  ic <- 1.96 / sqrt(n)
 
-  p=ggplot(data=pacf_df)+
-    geom_point(aes(x=lag,y=val),size=1)+
-    geom_segment(aes(x = lag, y = 0, yend = val))+
-    geom_line(aes(x=lag,y=u),linetype=2,col='darkred')+
-    geom_line(aes(x=lag,y=l),linetype=2,col='darkred')+
-    geom_hline(yintercept=0)+
-    theme_minimal()+
-    labs(x=expression(h),y=expression(PACF))
-  return(p)
+  ggplot(pacf_df, aes(x = lag, y = val)) +
+    geom_segment(aes(x = lag, xend = lag, y = 0, yend = val)) +
+    geom_point(size = 0.9) +
+    geom_hline(yintercept = c(ic, -ic), linetype = 2, colour = "darkred") +
+    geom_hline(yintercept = 0) +
+    theme_minimal() +
+    labs(x = expression(h), y = "PACF")
 }
-plot_preds = function(fit, ts_trn, ts_tst, n0){
-  k = length(ts_tst)
-  n = length(ts_trn)
-  preds = forecast(fit, h=k)
-  df_train = data.frame(
-    t = c(n0:n),
-    x = ts_trn[n0:n]
+
+# Periodograma
+plot_periodogram <- function(df) {
+  ggplot(df, aes(x = freq, y = spec)) +
+    geom_segment(aes(x = freq, xend = freq, y = 0, yend = spec), linewidth = 0.4) +
+    geom_point(size = 0.9) +
+    theme_minimal() +
+    labs(x = "Frecuencia", y = "Periodograma")
+}
+
+# Predicciones
+plot_preds <- function(fit, ts_trn, ts_tst, n0) {
+  k <- length(ts_tst)
+  n <- length(ts_trn)
+  preds <- forecast(fit, h = k)
+  df_train <- data.frame(t = c(n0:n), x = as.numeric(ts_trn)[n0:n])
+  df_preds <- data.frame(
+    t = c((n + 1):(n + k)),
+    x = as.numeric(preds$mean),
+    l = as.numeric(preds$lower[, 2]),
+    u = as.numeric(preds$upper[, 2])
   )
-  df_preds=data.frame(
-    t=c((n+1):(n+k)),
-    x=preds$mean,
-    l=preds$lower[,2],
-    u=preds$upper[,2]
-  )
-  df_test=data.frame(
-    t = c((n+1):(n+k)),
-    x = ts_tst
-  )
-  df_pred_line=rbind(
-    data.frame(t = n, x = df_train$x[n]),
+  df_test <- data.frame(t = c((n + 1):(n + k)), x = as.numeric(ts_tst))
+  df_pred_line <- rbind(
+    data.frame(t = n, x = df_train$x[nrow(df_train)]),
     df_preds[c("t", "x")]
   )
   df_lines <- rbind(
@@ -131,565 +147,499 @@ plot_preds = function(fit, ts_trn, ts_tst, n0){
     transform(df_pred_line, serie = "Predicción"),
     transform(df_test, serie = "Prueba")
   )
-  p=ggplot() +
-    geom_ribbon(
-      data = df_preds,
-      aes(x = t, ymin = l, ymax = u),
-      fill = "blue",
-      alpha = 0.2
-    ) +
-    geom_point(data = df_lines, aes(x = t, y = x), colour = "black", size = .75)+
-    geom_line(
-      data = df_lines,
-      aes(x = t, y = x, color = serie),
-      linewidth = 0.5
-    ) +
+  ggplot() +
+    geom_ribbon(data = df_preds, aes(x = t, ymin = l, ymax = u),
+                fill = "blue", alpha = 0.2) +
+    geom_point(data = df_lines, aes(x = t, y = x), colour = "black", size = 0.75) +
+    geom_line(data = df_lines, aes(x = t, y = x, color = serie), linewidth = 0.5) +
     scale_color_manual(values = c(
       "Entrenamiento" = "black",
       "Predicción" = "darkblue",
       "Prueba" = "darkred"
     )) +
-    labs(
-      color = "Serie"
-    )+
+    labs(color = "Serie") +
     theme_minimal()
-  return(p)
 }
-
-
-# Periodograma
-
-plot_periodogram = function(df){
-  p=ggplot(data=df)+
-    geom_point(aes(x=freq,y=spec),size=1)+
-    theme_minimal()+
-    labs(x=expression(Frequency),y=expression(Periodogram))
-  return(p)
-}
-
-### LIBRERIAS
-
-library(ggplot2)
-library(dplyr)
-library(tidyr)
-library(forecast)
-library(astsa)
-library(nortest)
-library(lmtest)
-library(tseries)
-library(ggfortify)
-library(car)
-library(changepoint.np)
-library(seastests)
-library(car)
-library(TSA)
-library(patchwork)
-library(kableExtra)
-library(knitr)
-
 ```
 
-### Introducción.
+### Introducción
 
 Nuestra serie de tiempo corresponde al número trimestral de viajes de turismo doméstico con al menos una noche de estancia en la región turística de Adelaide, Australia. La variable *Trips* expresa esta cantidad en miles de viajes. La serie comprende el periodo del primer trimestre de 1998 al cuarto trimestre de 2017, con un total de 80 observaciones y una frecuencia trimestral.
 
-### Análisis exploratorio.
+### 1. Análisis exploratorio
 
-Para identificar las principales características de la serie, graficamos sus observaciones junto con una curva de suavizamiento LOESS, con el propósito de explorar posibles tendencias y patrones estacionales.
+Para identificar las principales características de la serie, graficamos sus observaciones junto con una curva de suavizamiento LOESS, con el propósito de explorar posibles tendencias, variaciones en la dispersión y patrones estacionales.
 
-```{r importación y ploteo}
-
+```{r importacion-ploteo, fig.width=8.5, fig.height=3.0, out.width="95%"}
 data <- read.csv("https://raw.githubusercontent.com/ndsn-alv/Series_Tiempo/main/Data/tourism_Adelaide.csv")
-data = data %>% mutate(x = Trips)
+data <- data |> mutate(x = Trips)
 
-adelaide_ts = ts(data[,3])
+# Serie con frecuencia trimestral explícita (evita errores en secciones posteriores)
+adelaide_ts <- ts(data$Trips, start = c(1998, 1), frequency = 4)
 
 # Fechas: primer día de cada trimestre ("1998 Q1" -> 1998-01-01)
-anio   = as.numeric(substr(data$Quarter, 1, 4))
-trim   = as.numeric(substr(data$Quarter, 7, 7))
-fechas = as.Date(sprintf("%d-%02d-01", anio, 3 * (trim - 1) + 1))
+anio   <- as.numeric(substr(data$Quarter, 1, 4))
+trim   <- as.numeric(substr(data$Quarter, 7, 7))
+fechas <- as.Date(sprintf("%d-%02d-01", anio, 3 * (trim - 1) + 1))
 
-# Serie completa con loess
-
-plot_TS_fechas(adelaide_ts, fechas, suavizar = T) + labs(x='Año', y='Miles de viajes', title="Cantidad de viajes a Adelaide")
-
+plot_TS_fechas(adelaide_ts, fechas, suavizar = TRUE) +
+  labs(x = "Año", y = "Miles de viajes", title = "Cantidad de viajes a Adelaide") +
+  tema_compacto
 ```
 
-La gráfica muestra una tendencia no lineal, caracterizada por un comportamiento relativamente estable durante los primeros años y un crecimiento pronunciado a partir de 2011, este cambio en la tendencia nos lleva a pensar en un aumento en la popularidad de la región o en cambios estructurales en las políticas de turismo. Visualmente, no se observa un patrón estacional claramente definido.
-
-```{r, include=FALSE}
-
-# Parto la serie en dos para revisar el aparente cambio de tendencia
-plot_TS_fechas(adelaide_ts, fechas, desde = ("1998-01-01"), hasta = ("2007-06-30"), suavizar = TRUE)
-
-# Segunda parte de la serie
-plot_TS_fechas(adelaide_ts, fechas, desde = ("2007-06-30"), suavizar = TRUE)
+```{r dispersion-boxcox, include=FALSE}
+# Variación alrededor de la tendencia (residuales LOESS) y parámetro Box-Cox
+res_loess <- residuals(loess(as.numeric(adelaide_ts) ~ seq_along(adelaide_ts)))
+sd_pre    <- sd(res_loess[fechas <  as.Date("2011-01-01")])
+sd_post   <- sd(res_loess[fechas >= as.Date("2011-01-01")])
+test_var  <- var.test(res_loess[fechas <  as.Date("2011-01-01")],
+                      res_loess[fechas >= as.Date("2011-01-01")])
+lambda_bc <- forecast::BoxCox.lambda(adelaide_ts, method = "guerrero")
 ```
 
-```{r}
-# Periodograma
+La gráfica muestra una tendencia no lineal, caracterizada por un comportamiento relativamente estable durante los primeros años y un crecimiento pronunciado a partir de 2011; este cambio en la tendencia nos lleva a pensar en un aumento en la popularidad de la región o en cambios estructurales en las políticas de turismo. Visualmente, no se observa un patrón estacional claramente definido.
 
-pgram <- periodogram(adelaide_ts, plot=F)
+Respecto a la dispersión, la amplitud de las fluctuaciones alrededor de la curva LOESS se mantiene relativamente estable a lo largo del tiempo: la desviación estándar de los residuales del suavizamiento es de `r round(sd_pre, 2)` antes de 2011 y de `r round(sd_post, 2)` a partir de 2011 (prueba $F$ de igualdad de varianzas con $p =$ `r sprintf("%.3f", test_var$p.value)`). Al evaluar el método "guerrero" se obtiene un parámetro Box-Cox de $\hat{\lambda} =$ `r round(lambda_bc, 2)`; dado que no se aprecia un aumento sostenido de la variabilidad proporcional al nivel de la serie, conservamos los datos en su escala original para preservar la interpretación directa en miles de viajes.
 
-df_pgram = data.frame(
+```{r acf-pacf-periodograma, fig.width=9.5, fig.height=2.6, out.width="98%"}
+pgram <- TSA::periodogram(as.numeric(adelaide_ts), plot = FALSE)
+df_pgram <- data.frame(
   freq = pgram$freq,
   spec = as.numeric(pgram$spec)
 )
 
-h=64
-
-wrap_plots(wrap_plots(plot_acf(adelaide_ts, h), plot_pacf(adelaide_ts, h), ncol=2), plot_periodogram(df_pgram),ncol=1)
-
-w_max = df_pgram %>% arrange(desc(spec))
-
-s_vec = 1/w_max[,1]
-
-# posibles s = (80,40,4). Nos quedamos con 4 (ciclo anual)
-
+h <- 40
+wrap_plots(
+  plot_acf(adelaide_ts, h)  + labs(title = "ACF"),
+  plot_pacf(adelaide_ts, h) + labs(title = "PACF"),
+  plot_periodogram(df_pgram) + labs(title = "Periodograma"),
+  ncol = 3
+) & tema_compacto
 ```
 
-Posteriormente, examinamos los correlogramas ACF y PACF. En la ACF identificamos cinco rezagos significativos (1, 2, 3, 4 y 6), todos positivos, lo que indica una asociación lineal positiva entre las observaciones actuales y sus respectivos valores pasados.
-
-Por su parte, en la PACF únicamente los rezagos 1 y 2 son significativos, lo que sugiere una asociación parcial con los dos primeros valores rezagados, una vez controlado el efecto de los rezagos intermedios.
+Posteriormente, examinamos los correlogramas ACF y PACF. En la ACF identificamos cinco rezagos significativos (1, 2, 3, 4 y 6), todos positivos, lo que indica una asociación lineal positiva entre las observaciones actuales y sus respectivos valores pasados. Por su parte, en la PACF únicamente los rezagos 1 y 2 son significativos, lo que sugiere una asociación parcial con los dos primeros valores rezagados, una vez controlado el efecto de los rezagos intermedios.
 
 No obstante, dado que la serie presenta una tendencia, no podemos realizar una identificación confiable de los órdenes autorregresivos y de medias móviles a partir de estos correlogramas. Primero debemos evaluar las transformaciones necesarias para alcanzar estacionariedad.
 
-Finalmente, analizamos el periodograma para explorar las frecuencias dominantes de la serie:
+Finalmente, analizamos las frecuencias dominantes del periodograma:
 
-| Frecuencia | Spec         | Periodo |
-|------------|--------------|---------|
-| 0.0125     | 65283.101907 | 80      |
-| 0.0250     | 35844.579874 | 40      |
-| 0.2500     | 22288.485552 | 4       |
-| 0.4875     | 19612.012741 | 2.05    |
+```{r tabla-periodograma}
+top_pgram <- df_pgram |>
+  arrange(desc(spec)) |>
+  slice(1:4) |>
+  mutate(Periodo = 1 / freq)
 
-Teniendo en cuenta que los datos son trimestrales y estamos modelando viajes domésticos, es sensato pensar que los datos tienen un componente estacional anual, sostenido por el hallazgo de una frecuencia dominante de 0.25 equivalente a un periodo de 4 trimestres.
-
-Por lo tanto, dado la tendencia y estacionalidad detectadas, sugerimos realizar una diferenciación ordinaria (d = 1) para remover la tendencia y una diferenciación estacional (D = 1) para remover la estacionalidad.
-
-### Análisis de estacionariedad y diferenciación
-
-Para evaluar la estacionariedad de la serie, aplicamos dos transformaciones: una diferenciación ordinaria (d=1) y una diferenciación estacional (D=1), considerando una periodicidad de cuatro trimestres (s=4).
-
-```{r diferenciacion-ordinaria, fig.width=10, fig.height=7}
-
-# Diferenciación ordinaria
-ts_d1 = diff(adelaide_ts, differences = 1)
-
-# Gráfica temporal con LOESS
-p1 = plot_TS(ts_d1) +
-  geom_smooth(method = "loess", se = FALSE,
-              colour = "black") +
-  labs(title = "Diferenciación ordinaria (d = 1)",
-       x = "Tiempo", y = "Diferencia")
-
-# ACF y PACF
-p2 = plot_acf(ts_d1, 32)
-p3 = plot_pacf(ts_d1, 32)
-
-wrap_plots(p1, p2, p3, ncol = 1)
-
+kbl(top_pgram, digits = c(4, 2, 2), booktabs = TRUE, row.names = FALSE,
+    col.names = c("Frecuencia", "Espectro", "Periodo"),
+    caption = "Frecuencias dominantes del periodograma") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
 ```
 
-En primer lugar, después de aplicar una diferenciación ordinaria, observamos que la curva LOESS se estabiliza. En la ACF destaca principalmente el primer lag, mientras que en la PACF sobresalen los dos primeros. Estos resultados sugieren explorar modelos con componentes autorregresivos de orden 2 y de medias móviles de orden 1.
+Teniendo en cuenta que los datos son trimestrales y estamos modelando viajes domésticos, es sensato pensar que los datos tienen un componente estacional anual, sostenido por el hallazgo de una frecuencia dominante de 0.25 equivalente a un periodo de 4 trimestres. Por lo tanto, dadas la tendencia y estacionalidad detectadas, evaluamos una diferenciación ordinaria ($d = 1$) para remover la tendencia y una diferenciación estacional ($D = 1$) para remover la estacionalidad.
 
-```{r diferenciacion-estacional, fig.width=10, fig.height=7}
+#### Análisis de estacionariedad y diferenciación
 
-# Diferenciación estacional
-ts_D1 = diff(adelaide_ts, lag = 4, differences = 1)
+Para evaluar la estacionariedad de la serie, aplicamos dos transformaciones: una diferenciación ordinaria ($d = 1$) y una diferenciación estacional ($D = 1$), considerando una periodicidad de cuatro trimestres ($s = 4$).
 
-# Gráfica temporal con LOESS
-p1 = plot_TS(ts_D1) +
-  geom_smooth(method = "loess", se = FALSE,
-              colour = "black") +
-  labs(title = "Diferenciación estacional (D = 1)",
-       x = "Tiempo", y = "Diferencia estacional")
+```{r diferenciacion-ordinaria, fig.width=9.5, fig.height=2.4, out.width="98%"}
+ts_d1 <- diff(adelaide_ts, differences = 1)
 
-# ACF y PACF
-p2 = plot_acf(ts_D1, 32)
-p3 = plot_pacf(ts_D1, 32)
+p1 <- plot_TS(ts_d1) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+              colour = "black", linewidth = 0.6) +
+  labs(title = "Diferenciación ordinaria (d = 1)", x = "Año", y = "Diferencia")
 
-wrap_plots(p1, p2, p3, ncol = 1)
+p2 <- plot_acf(ts_d1, 24)  + labs(title = "ACF (d = 1)")
+p3 <- plot_pacf(ts_d1, 24) + labs(title = "PACF (d = 1)")
+
+wrap_plots(p1, p2, p3, ncol = 3, widths = c(1.8, 1, 1)) & tema_compacto
 ```
 
-Por otro lado, al aplicar una diferenciación estacional, también observamos una estabilización de la curva LOESS. En ambos correlogramas destaca el lag 4, lo que sugiere la presencia de dependencia temporal asociada a una periodicidad anual. Por ello, consideramos explorar componentes autorregresivos y de medias móviles estacionales.
+En primer lugar, después de aplicar una diferenciación ordinaria, observamos que la curva LOESS se estabiliza. En la ACF destaca principalmente el primer rezago, mientras que en la PACF sobresalen los dos primeros. Estos resultados sugieren explorar modelos con componentes autorregresivos de orden 2 y de medias móviles de orden 1.
+
+```{r diferenciacion-estacional, fig.width=9.5, fig.height=2.4, out.width="98%"}
+ts_D1 <- diff(adelaide_ts, lag = 4, differences = 1)
+
+p1 <- plot_TS(ts_D1) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+              colour = "black", linewidth = 0.6) +
+  labs(title = "Diferenciación estacional (D = 1)", x = "Año", y = "Dif. estacional")
+
+p2 <- plot_acf(ts_D1, 24)  + labs(title = "ACF (D = 1)")
+p3 <- plot_pacf(ts_D1, 24) + labs(title = "PACF (D = 1)")
+
+wrap_plots(p1, p2, p3, ncol = 3, widths = c(1.8, 1, 1)) & tema_compacto
+```
+
+Por otro lado, al aplicar una diferenciación estacional, también observamos una estabilización de la curva LOESS. En ambos correlogramas destaca el rezago 4, lo que sugiere la presencia de dependencia temporal asociada a una periodicidad anual. Por ello, consideramos explorar componentes autorregresivos y de medias móviles estacionales.
 
 ```{r pruebas-estacionariedad, include=FALSE}
-
-# Serie con diferenciación ordinaria
-cat("Diferenciación ordinaria:\n")
-print(adf.test(ts_d1))
-print(kpss.test(ts_d1))
-
-# Serie con diferenciación estacional
-cat("\nDiferenciación estacional:\n")
-print(adf.test(ts_D1))
-print(kpss.test(ts_D1))
+adf_d1  <- adf.test(ts_d1)
+kpss_d1 <- kpss.test(ts_d1)
+adf_D1  <- adf.test(ts_D1)
+kpss_D1 <- kpss.test(ts_D1)
 ```
 
-Para complementar el análisis gráfico, aplicamos las pruebas ADF y KPSS. En ambas transformaciones, la prueba ADF rechaza la hipótesis nula de raíz unitaria ($p=0.01$), mientras que la prueba KPSS no rechaza la hipótesis nula de estacionariedad ($p=0.1$). En consecuencia, ambas transformaciones presentan evidencia estadística compatible con estacionariedad.
+Para complementar el análisis gráfico, aplicamos las pruebas ADF y KPSS. En ambas transformaciones, la prueba ADF rechaza la hipótesis nula de raíz unitaria ($p < 0.01$), mientras que la prueba KPSS no rechaza la hipótesis nula de estacionariedad ($p > 0.10$). En consecuencia, ambas transformaciones presentan evidencia estadística compatible con estacionariedad.
 
-**Modelos propuestos.** Partimos de la serie diferenciada ordinariamente ($d=1$), con base en los correlogramas podemos proponer los siguientes modelos iniciales:
+### 2. Propuesta de modelos candidatos
 
-para la serie con una diferenciación ordinaria proponemos un modelo ARIMA(2,1,1), para la serie con una diferencia estacional proponemos un modelo SARIMA(0,0,0)x(1,1,1)\_4, y contemplamos una opción más agresiva: una serie con diferencia ordinaria y con diferencia estacional, modelada a través de un modelo SARIMA(1,1,2)x(1,1,0
+A partir de las transformaciones analizadas, para la serie con una diferenciación ordinaria proponemos un modelo $\text{ARIMA}(2,1,1)$, para la serie con una diferenciación estacional proponemos un modelo $\text{SARIMA}(0,0,0)\times(1,1,1)_4$, y contemplamos una opción más agresiva que combina ambas diferenciaciones mediante un modelo $\text{SARIMA}(2,1,1)\times(1,1,0)_4$.
 
 | Modelo | Justificación |
-|-------------------|-----------------------------------------------------|
-| ARIMA$(2,1,1)$ | La serie con una diferenciación ordinaria mostró picos en los rezagos 1 y 2 de la PACF, un orden p=2 permite explorar el componente autorregresivo. Por su parte, la PACF mostró un pico en el primer rezago, un orden q=1 permite explorar el componente de media móvil. |
-| SARIMA$(0,0,0) \times (1,1,1)_4$ | La serie con una diferenciación estacional mostró un pico significativo en el cuarto rezago en ambos correlogramas. Un orden P=1=Q nos permitiría explorar la influencia de ambos componentes estacionales (autorregresivo y media móvil). |
-| SARIMA$(2,1,1) \times (1,1,0)_4$ | Este modelo es más agresivo, incorpora componentes p=2, q=1 y P=1, contemplando una diferenciación ordinaria junto con una estacional. Para evitar sobreajustar, primero exploramos la influencia de un solo componente estacional, comenzando por el autorregresivo, en lugar de autorregresivo y media móvil en simultáneo. |
+|---|---|
+| $\text{ARIMA}(2,1,1)$ | La serie con una diferenciación ordinaria mostró picos en los rezagos 1 y 2 de la PACF, por lo que un orden $p = 2$ permite explorar el componente autorregresivo. Por su parte, la ACF mostró un pico en el primer rezago, de modo que un orden $q = 1$ permite explorar el componente de media móvil. |
+| $\text{SARIMA}(0,0,0)\times(1,1,1)_4$ | La serie con una diferenciación estacional mostró un pico significativo en el cuarto rezago en ambos correlogramas. Un orden $P = 1$ y $Q = 1$ permite explorar la influencia de ambos componentes estacionales (autorregresivo y de media móvil). |
+| $\text{SARIMA}(2,1,1)\times(1,1,0)_4$ | Este modelo combina la diferenciación ordinaria y la estacional, incorporando los órdenes no estacionales $p = 2$, $q = 1$ junto con $P = 1$. Para evitar sobreajustar, primero exploramos la influencia de un solo componente estacional, comenzando por el autorregresivo en lugar de incluir autorregresivo y media móvil en simultáneo. |
 
-Tomando en cuenta $Z_t\sim RB(0,\sigma^2)$, las expresiones matemáticas de los modelos propuestos son:
+Tomando en cuenta $Z_t \sim \text{RB}(0, \sigma^2)$, las expresiones matemáticas de los modelos propuestos en términos del operador de rezago $B$ son:
 
-- ARIMA$(2,1,1)$: $(1-\phi_1B-\phi_2B^2)(1-B)X_t=(1+\theta_1B)Z_t$
-- SARIMA$(0,0,0) \times (1,1,1)_4$: $(1-\Phi_1B^4)(1-B^4)X_t=(1+ \Theta B^4)Z_t$
-- SARIMA$(2,1,1) \times (1,1,0)_4$: $(1-\Phi_1B^4)(1-\phi_1B-\phi_2B^2)(1-B)(1-B^4)X_t=(1+ \theta_1B)Z_t$
+- $\text{ARIMA}(2,1,1)$: $(1 - \phi_1 B - \phi_2 B^2)(1 - B) X_t = (1 + \theta_1 B) Z_t$
+- $\text{SARIMA}(0,0,0) \times (1,1,1)_4$: $(1 - \Phi_1 B^4)(1 - B^4) X_t = (1 + \Theta_1 B^4) Z_t$
+- $\text{SARIMA}(2,1,1) \times (1,1,0)_4$: $(1 - \Phi_1 B^4)(1 - \phi_1 B - \phi_2 B^2)(1 - B)(1 - B^4) X_t = (1 + \theta_1 B) Z_t$
 
-```{r, include=FALSE}
-tabla_ljung_box <- function(residuos) {
+### 3. Estimación, diagnóstico y selección de modelo
 
-  lags <- seq(4, 16, by = 4)
+```{r sec3-estimacion, include=FALSE}
+# Serie completa con frecuencia trimestral (inciso 3).
+serie_s3 <- ts(data$Trips, frequency = 4)
 
-  resultados <- lapply(lags, function(k) {
+mods <- list(
+  "M1: ARIMA(2,1,1)"           = forecast::Arima(serie_s3, order = c(2, 1, 1)),
+  "M2: SARIMA(0,0,0)(1,1,1)[4]" = forecast::Arima(serie_s3, order = c(0, 0, 0),
+                                                  seasonal = list(order = c(1, 1, 1), period = 4)),
+  "M3: SARIMA(2,1,1)(1,1,0)[4]" = forecast::Arima(serie_s3, order = c(2, 1, 1),
+                                                  seasonal = list(order = c(1, 1, 0), period = 4))
+)
 
-    prueba <- Box.test(
-      residuos,
-      lag = k,
-      type = "Ljung-Box"
-    )
+# 1) Parámetros y errores estándar
+coef_tab <- dplyr::bind_rows(lapply(mods, function(m) {
+  est <- coef(m)
+  se  <- sqrt(diag(vcov(m)))
+  data.frame(Parametro = names(est), Estimacion = est, EE = se, t = est / se, row.names = NULL)
+}), .id = "Modelo")
 
-    data.frame(
-      Lag = k,
-      Estadistico = as.numeric(prueba$statistic),
-      p_value = prueba$p.value
-    )
-  })
+# 2) Criterios de información
+ic_tab <- dplyr::bind_rows(lapply(mods, function(m) {
+  data.frame(d = m$arma[6], D = m$arma[7], AIC = m$aic, AICc = m$aicc, BIC = m$bic)
+}), .id = "Modelo")
 
-  resultados <- do.call(rbind, resultados)
-
-  print(resultados, row.names = FALSE, digits = 4)
-
-  invisible(resultados)
-}
-
-```
-
-```{r include=FALSE}
-
-### ESTE BLOQUE NO SE MUESTRA EN EL REPORTE
-
-ts_d = diff(diff(adelaide_ts, 4), 1)
-
-h=16
-
-wrap_plots(plot_TS(ts_d),wrap_plots(plot_acf(ts_d, h),plot_pacf(ts_d, h),ncol=2),ncol=1)
-
-ts = adelaide_ts
-
-fit = Arima(ts, order = c(2,1,1), seasonal = list(order = c(2,1,1), period = 4))
-
-fit_res = ts(fit$residuals)
-
-h = 24
-n=length(fit_res)
-
-Box.test(fit_res, h, type = "Ljung-Box")
-
-wrap_plots(plot_TS(fit_res), wrap_plots(plot_acf(fit_res, h),plot_pacf(fit_res, h), ncol=2), ncol=1)
-```
-
-**Análisis de residuales.**
-
-```{r, include=FALSE}
-ts_trn = ts(data[1:72,3])
-ts_tst = ts(data[73:80,3])
-
-# Estimación
-mod1 <- forecast::Arima(ts_trn, order = c(2, 1, 1))
-mod2 <- forecast::Arima(ts_trn, order = c(0, 0, 0), 
-                seasonal = list(order = c(1,1,1),period = 4))
-mod3 <- forecast::Arima(ts_trn, order = c(2, 1, 1), 
-                        seasonal = list(order = c(1,1,0),period = 4))
-
-# Coeficientes estimados, AIC, AICc, BIC y errores dentro de muestra
-summary(mod1)
-summary(mod2)
-summary(mod3)
-
-```
-
-Para el modelo ARIMA$(2,1,1)$ se estimó:
-
-| Coeficiente | Estimación | Error Estándar |
-|-------------|------------|----------------|
-| ar1         | -0.1592    | 0.1696         |
-| ar2         | 0.0026     | -0.7966        |
-| ma1         | -0.7966    | 0.1240         |
-
-Para el SARIMA$(0,0,0) \times (1,1,1)_4$:
-
-| Coeficiente | Estimación | Error Estándar |
-|-------------|------------|----------------|
-| sar1        | 0.0381     | 0.1767         |
-| sma1        | -0.8004    | 0.1512         |
-
-Para el SARIMA$(2,1,1) \times (1,1,0)_4$:
-
-| Coeficiente | Estimación | Error Estándar |
-|-------------|------------|----------------|
-| ar1         | -0.0099    | 0.1442         |
-| ar2         | -0.0440    | 0.1442         |
-| ma1         | -0.9119    | 0.0920         |
-| sar1        | -0.4778    | 0.1155         |
-
-Dado que los modelos no tienen el mismo orden de diferenciación, no son comparables mediante criterios de información, aún así los reportamos:
-
-| Modelo                           | d   | D   | AIC    | AICc   | BIC    |
-|----------------------------------|-----|-----|--------|--------|--------|
-| ARIMA$(2,1,1)$                   | 1   | 0   | 780.16 | 780.77 | 789.21 |
-| SARIMA$(0,0,0) \times (1,1,1)_4$ | 0   | 1   | 750.39 | 750.76 | 757.05 |
-| SARIMA$(2,1,1) \times (1,1,0)_4$ | 1   | 1   | 758.8  | 759.79 | 769.83 |
-
-```{r, include=FALSE}
-# Condiciones de invertibilidad y causalidad
-raices_inversas <- function(coefs, signo) {
-  coefs <- coefs[seq_len(max(c(0, which(abs(coefs) > 1e-8))))]  # quita ceros finales
-  if (length(coefs) == 0) return(complex(0))
-  1 / polyroot(c(1, signo * coefs))
-}
-
+# 3) Causalidad e invertibilidad (raíces inversas)
 verificar_arma <- function(fit) {
   b <- coef(fit)
   comps <- list(
-    "AR no estacional" = list(patron = "^ar[0-9]+$",  signo = -1, cond = "Causalidad"),
-    "MA no estacional" = list(patron = "^ma[0-9]+$",  signo = +1, cond = "Invertibilidad"),
-    "AR estacional"    = list(patron = "^sar[0-9]+$", signo = -1, cond = "Causalidad"),
-    "MA estacional"    = list(patron = "^sma[0-9]+$", signo = +1, cond = "Invertibilidad")
+    "AR"  = list(pat = "^ar[0-9]+$",  sig = -1, cond = "Causalidad"),
+    "MA"  = list(pat = "^ma[0-9]+$",  sig = +1, cond = "Invertibilidad"),
+    "SAR" = list(pat = "^sar[0-9]+$", sig = -1, cond = "Causalidad"),
+    "SMA" = list(pat = "^sma[0-9]+$", sig = +1, cond = "Invertibilidad")
   )
-  res <- lapply(names(comps), function(nm) {
+  dplyr::bind_rows(lapply(names(comps), function(nm) {
     cp <- comps[[nm]]
-    co <- b[grepl(cp$patron, names(b))]
-    r  <- raices_inversas(co, cp$signo)
-    if (length(r) == 0) return(NULL)
-    data.frame(componente = nm,
-               condicion  = cp$cond,
-               raiz_inv = ifelse(abs(Im(r)) < 1e-8,
-                                 sprintf("%.4f", Re(r)),
-                                 sprintf("%.4f %s %.4fi", Re(r), ifelse(Im(r) < 0, "-", "+"), abs(Im(r)))),
-               modulo     = round(Mod(r), 4),
-               cumple     = Mod(r) < 1)
-  })
-  do.call(rbind, res)
+    co <- b[grepl(cp$pat, names(b))]
+    co <- co[seq_len(max(c(0, which(abs(co) > 1e-8))))]
+    if (length(co) == 0) return(NULL)
+    r <- 1 / polyroot(c(1, cp$sig * co))
+    data.frame(
+      Componente = nm,
+      Condicion  = cp$cond,
+      Raiz_inv   = ifelse(abs(Im(r)) < 1e-8, sprintf("%.4f", Re(r)),
+                          sprintf("%.4f %s %.4fi", Re(r), ifelse(Im(r) < 0, "-", "+"), abs(Im(r)))),
+      Modulo     = round(Mod(r), 4),
+      Cumple     = ifelse(Mod(r) < 1, "Sí", "No")
+    )
+  }))
 }
+raices_tab <- dplyr::bind_rows(lapply(mods, verificar_arma), .id = "Modelo")
 
-lapply(list(mod1 = mod1, mod2 = mod2, mod3 = mod3), verificar_arma)
-```
-
-También es importante verificar las condiciones de invertibilidad y causalidad, así que las reportamos en una tabla:
-
-```{r tabla-raices, echo=FALSE}
-library(knitr)
-library(kableExtra)
-
-mods  <- list("ARIMA(2,1,1)"           = mod1,
-              "ARIMA(0,0,0)(1,1,1)[4]" = mod2,
-              "ARIMA(2,1,1)(1,1,0)[4]" = mod3)
-
-tabla <- dplyr::bind_rows(lapply(mods, verificar_arma), .id = "modelo")
-tabla$cumple <- ifelse(tabla$cumple, "Sí", "No")
-
-tab <- kbl(tabla[, -1], booktabs = TRUE, row.names = FALSE,
-           col.names = c("Componente", "Condición", "Raíz inversa", "Módulo", "Cumple"),
-           align = "llrrc",
-           caption = "Raíces inversas de los polinomios AR y MA por modelo") |>
-  kable_styling(full_width = FALSE,
-                bootstrap_options = c("striped", "condensed"),
-                latex_options = "hold_position") |>
-  pack_rows(index = table(factor(tabla$modelo, levels = names(mods))))
-
-# Resalta raíces casi unitarias (módulo >= 0.97) o condiciones que no se cumplen
-alerta <- which(tabla$modulo >= 0.97 | tabla$cumple == "No")
-if (length(alerta)) tab <- row_spec(tab, alerta, bold = TRUE, color = "red")
-
-tab
-```
-
-Podemos ver que para cada modelo quedan verificadas la causalidad e invertibilidad, por lo que procedemos a analizar los residuales.
-
-```{r, include=FALSE}
-# Análisis de residuales
-res_m1 <- ts(mod1$residuals)
-res_m2 <- ts(mod2$residuals)
-res_m3 <- ts(mod3$residuals)
-
-plot_TS(res_m1) + labs(title = "Residuales m1")
-plot_TS(res_m2) + labs(title = "Residuales m2")
-plot_TS(res_m3) + labs(title = "Residuales m3")
-
-plot_acf(res_m1, 24) + labs(title = "ACF m1")
-plot_pacf(res_m1, 24) + labs(title = "PACF m1")
-
-plot_acf(res_m2, 24) + labs(title = "ACF m2")
-plot_pacf(res_m2, 24) + labs(title = "PACF m2")
-
-plot_acf(res_m3, 24) + labs(title = "ACF m3")
-plot_pacf(res_m3, 24) + labs(title = "PACF m3")
-
-print("Ljung-Box modelo 1");tabla_ljung_box(res_m1)
-print("Ljung-Box modelo 2");tabla_ljung_box(res_m2)
-print("Ljung-Box modelo 3");tabla_ljung_box(res_m3)
-
-print("Normalidad modelo 1");shapiro.test(res_m1);jarque.bera.test(res_m1)
-print("Normalidad modelo 2");shapiro.test(res_m2);jarque.bera.test(res_m2)
-print("Normalidad modelo 3");shapiro.test(res_m3);jarque.bera.test(res_m3)
-```
-
-```{r residuales-prep, include=FALSE}
-#Análisis de residuales
-# Residuales sin las primeras d + D·s observaciones
-recortar <- function(m) {
+# 4) Residuales recortados (sin primeras d + s*D observaciones) y pruebas
+res_list <- lapply(mods, function(m) {
   r  <- residuals(m)
-  n0 <- m$arma[6] + m$arma[5] * m$arma[7]   # d + s·D
+  n0 <- m$arma[6] + m$arma[5] * m$arma[7]
   if (n0 > 0) r <- r[-(1:n0)]
   ts(r)
-}
+})
 
-res <- lapply(list(m1 = mod1, m2 = mod2, m3 = mod3), recortar)
+diag_list <- lapply(names(mods), function(nm) {
+  m <- mods[[nm]]
+  r <- res_list[[nm]]
+  k_par <- sum(m$arma[1:4]) # fitdf = p + q + P + Q
+  lb8  <- Box.test(r, lag = 8,  type = "Ljung-Box", fitdf = k_par)
+  lb12 <- Box.test(r, lag = 12, type = "Ljung-Box", fitdf = k_par)
+  lb16 <- Box.test(r, lag = 16, type = "Ljung-Box", fitdf = k_par)
+  sw   <- shapiro.test(r)
+  jb   <- tseries::jarque.bera.test(r)
+  list(
+    tabla = data.frame(
+      Modelo = sub(":.*", "", nm),
+      LB8    = sprintf("%.2f (%.3f)", lb8$statistic,  lb8$p.value),
+      LB12   = sprintf("%.2f (%.3f)", lb12$statistic, lb12$p.value),
+      LB16   = sprintf("%.2f (%.3f)", lb16$statistic, lb16$p.value),
+      SW     = sprintf("%.3f (%.3f)", sw$statistic,   sw$p.value),
+      JB     = sprintf("%.2f (%.3f)", jb$statistic,   jb$p.value)
+    ),
+    pvals = c(lb8 = lb8$p.value, lb12 = lb12$p.value, lb16 = lb16$p.value,
+              sw = sw$p.value, jb = jb$p.value)
+  )
+})
+
+diag_tab <- dplyr::bind_rows(lapply(diag_list, `[[`, "tabla"))
+diag_p   <- do.call(rbind, lapply(diag_list, `[[`, "pvals"))
+rownames(diag_p) <- c("M1", "M2", "M3")
 ```
 
-```{r residuales-graf, echo=FALSE, fig.width=10, fig.height=7.5, out.width="100%", fig.align="center"}
-graficas <- unlist(lapply(names(res), function(n) list(
-  plot_TS(res[[n]])       + labs(title = paste("Residuales", n)),
-  plot_acf(res[[n]], 24)  + labs(title = paste("ACF", n)),
-  plot_pacf(res[[n]], 24) + labs(title = paste("PACF", n))
+#### Estimación de parámetros y criterios de información
+
+Se estimaron los tres modelos propuestos por máxima verosimilitud. La tabla siguiente concentra los coeficientes estimados, sus errores estándar y el estadístico aproximado $t = \hat{\theta}/\text{EE}(\hat{\theta})$, junto con los criterios de información AIC, AICc y BIC.
+
+```{r sec3-tablas-est, echo=FALSE}
+kbl(coef_tab[, -1], digits = 4, booktabs = TRUE, row.names = FALSE,
+    col.names = c("Parámetro", "Estimación", "Error Estándar", "Valor t"),
+    caption = "Estimación de parámetros de los modelos candidatos") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped")) |>
+  pack_rows(index = table(factor(coef_tab$Modelo, levels = names(mods))))
+
+kbl(ic_tab, digits = 2, booktabs = TRUE, row.names = FALSE,
+    caption = "Criterios de información por orden de diferenciación") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
+```
+
+En los tres modelos, las componentes de medias móviles (`ma1`, `sma1`) y el término `sar1` en M3 presentan mayor peso estadístico ($\vert{}t\vert{} > 2$), mientras que los coeficientes autorregresivos no estacionales (`ar1`, `ar2`) y `sar1` en M2 resultan cercanos a cero frente a sus errores estándar, lo que indica posible sobreparametrización en dichos órdenes. Dado que cada modelo emplea un esquema distinto de diferenciación $(d, D)$, sus verosimilitudes se calculan sobre series transformadas distintas y **no son directamente comparables mediante AIC o BIC**; aún así reportamos estos valores como referencia.
+
+#### Causalidad e invertibilidad
+
+Para que las representaciones ARMA estacionarias sean válidas, las raíces de los polinomios autorregresivos y de medias móviles deben ubicarse fuera del círculo unitario (equivalentemente, todas las raíces inversas deben tener módulo estrictamente menor a 1).
+
+```{r sec3-tabla-raices, echo=FALSE}
+kbl(raices_tab[, -1], digits = 4, booktabs = TRUE, row.names = FALSE,
+    col.names = c("Componente", "Condición", "Raíz inversa", "Módulo", "Cumple"),
+    align = "llrrc",
+    caption = "Verificación de causalidad e invertibilidad (raíces inversas)") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped")) |>
+  pack_rows(index = table(factor(raices_tab$Modelo, levels = names(mods))))
+```
+
+En los tres modelos todas las raíces inversas presentan módulo menor a 1, por lo que **se verifican las condiciones de causalidad e invertibilidad** (aunque en M3 el módulo del término `ma1` se acerca mucho a uno, reflejando el efecto de la doble diferenciación).
+
+#### Análisis de residuales
+
+Para evaluar si los residuales se comportan como ruido blanco se inspeccionaron sus trayectorias, correlogramas ACF/PACF (excluyendo las primeras $d + sD$ observaciones, ya que no aportan información) y las pruebas de Ljung-Box, ajustando los grados de libertad con `fitdf` $= p + q + P + Q$, Shapiro-Wilk y Jarque-Bera.
+
+```{r sec3-graf-res, echo=FALSE, fig.width=9.5, fig.height=5.4, out.width="96%", fig.align="center"}
+etiq <- c("M1", "M2", "M3")
+graficas <- unlist(lapply(seq_along(res_list), function(i) list(
+  plot_TS(res_list[[i]])       + labs(title = paste("Residuales", etiq[i]), x = "t", y = ""),
+  plot_acf(res_list[[i]], 20)  + labs(title = paste("ACF", etiq[i])),
+  plot_pacf(res_list[[i]], 20) + labs(title = paste("PACF", etiq[i]))
 )), recursive = FALSE)
 
 wrap_plots(graficas, ncol = 3, widths = c(2, 1, 1)) &
-  theme(plot.title = element_text(size = 10),
-        axis.text  = element_text(size = 8))
+  theme(plot.title = element_text(size = 9),
+        axis.title = element_text(size = 8),
+        axis.text  = element_text(size = 7))
 ```
 
-```{r residuales-pruebas, echo=FALSE}
-# Ljung-Box
-lb <- dplyr::bind_rows(lapply(res, tabla_ljung_box), .id = "Modelo")
-
-kbl(lb[, -1], digits = 4, booktabs = TRUE, row.names = FALSE,
-    caption = "Prueba de Ljung-Box sobre los residuales") |>
-  kable_styling(full_width = FALSE, latex_options = "hold_position") |>
-  pack_rows(index = table(factor(lb$Modelo, levels = names(res))))
-
-# Normalidad: una fila por modelo
-norm <- do.call(rbind, lapply(names(res), function(n) {
-  sw <- shapiro.test(res[[n]])
-  jb <- tseries::jarque.bera.test(res[[n]])
-  data.frame(Modelo = n, sw$statistic, sw$p.value, jb$statistic, jb$p.value)
-}))
-
-kbl(norm, digits = 4, booktabs = TRUE, row.names = FALSE,
-    col.names = c("Modelo", "Estadístico", "p-valor", "Estadístico", "p-valor"),
-    caption = "Pruebas de normalidad de los residuales") |>
-  kable_styling(full_width = FALSE, latex_options = "hold_position") |>
-  add_header_above(c(" " = 1, "Shapiro-Wilk" = 2, "Jarque-Bera" = 2))
+```{r sec3-tabla-diag, echo=FALSE}
+kbl(diag_tab, booktabs = TRUE, row.names = FALSE, align = "lccccc",
+    col.names = c("Modelo", "h = 8", "h = 12", "h = 16", "Shapiro-Wilk", "Jarque-Bera"),
+    caption = "Pruebas de autocorrelación (Ljung-Box con fitdf) y normalidad: Estadístico (p-valor)") |>
+  kable_styling(full_width = FALSE, font_size = 8.5,
+                latex_options = c("hold_position", "striped", "scale_down")) |>
+  add_header_above(c(" " = 1, "Ljung-Box" = 3, "Normalidad" = 2))
 ```
 
-En el modelo ARIMA$(2,1,1)$ se aprecia una tendencia residual muy ligera hacia el final de la serie, mientras que en los correlogramas no se detecta algún problema, ya que todos los rezagos quedan dentro de las bandas.
+- **M1 —** $\text{ARIMA}(2,1,1)$: Los rezagos se mantienen dentro de las bandas de confianza y la prueba de Ljung-Box no rechaza ausencia de autocorrelación ($p =$ `r sprintf("%.3f", diag_p["M1","lb8"])`, `r sprintf("%.3f", diag_p["M1","lb12"])` y `r sprintf("%.3f", diag_p["M1","lb16"])` en $h=8, 12, 16$). Sin embargo, en la gráfica de residuales se aprecia una ligera tendencia positiva al final de la serie y en normalidad se obtienen p-valores de `r sprintf("%.3f", diag_p["M1","sw"])` (Shapiro-Wilk) y `r sprintf("%.3f", diag_p["M1","jb"])` (Jarque-Bera).
+- **M2 —** $\text{SARIMA}(0,0,0)\times(1,1,1)_4$: Aunque las pruebas de normalidad no rechazan que los datos sigan una distribución gaussiana ($p > 0.05$) y Ljung-Box arroja $p =$ `r sprintf("%.3f", diag_p["M2","lb8"])`, `r sprintf("%.3f", diag_p["M2","lb12"])` y `r sprintf("%.3f", diag_p["M2","lb16"])`, la ausencia de diferenciación ordinaria deja una tendencia residual clara en el tramo final de la serie y un pico aislado en el rezago 6 en ambos correlogramas.
+- **M3 —** $\text{SARIMA}(2,1,1)\times(1,1,0)_4$: Elimina la tendencia visual y cumple normalidad ($p =$ `r sprintf("%.3f", diag_p["M3","sw"])` y `r sprintf("%.3f", diag_p["M3","jb"])`), pero deja un pico marcado en el rezago estacional 8 y la prueba de Ljung-Box rechaza la hipótesis de ruido blanco con nivel de significancia $\alpha = 0.05$ ($p =$ `r sprintf("%.3f", diag_p["M3","lb8"])`, `r sprintf("%.3f", diag_p["M3","lb12"])` y `r sprintf("%.3f", diag_p["M3","lb16"])`).
 
-En la prueba de Ljung Box, obtenemos p-values altos, así que no se rechaza que los residuales no tengan autocorrelación. Finalmente con una confianza a=0.05, Shapiro-Wilk rechaza que los datos sigan una distribución normal, mientras que Jarque-Bera no rechaza.
+#### Selección del modelo principal
 
-En el modelo SARIMA$(0,0,0) \times (1,1,1)_4$ la tendencia residual se hace evidente, así mismo, el lag 6 sobresale en ambos correlogramas, indicando que hubo un comportamiento estacional que no logramos retirar.
+Con base en el diagnóstico conjunto, **ninguno de los tres modelos iniciales ofrece un ajuste completamente libre de limitaciones**, pues M2 conserva tendencia residual y M3 falla en capturar la dependencia estacional de orden 8. Entre los candidatos propuestos, se selecciona **M1:** $\text{ARIMA}(2,1,1)$ como modelo principal de esta etapa, al ser el único que satisface simultáneamente causalidad, invertibilidad y ausencia de autocorrelación residual tanto en los correlogramas como en la prueba de Ljung-Box en todos los horizontes evaluados. No obstante, la baja significancia de sus términos autorregresivos y la ligera tendencia residual hacia el cierre de la serie motivan explorar modelos alternativos y comparar su desempeño predictivo fuera de muestra en la siguiente sección.
 
-En la prueba de Ljung Box, todos los p-values son altos, por lo que no existe evidencia de que los residuales no tengan autocorrelación. En las pruebas de normalidad encontramos p-values altos para Shapiro-Wilk y Jarque-Bera, por lo que no rechazamos que los datos vengan de una distribución normal.
+### 4. Evaluación predictiva fuera de muestra
 
-Por último, en el modelo SARIMA$(2,1,1) \times (1,1,0)_4$ no se aprecia que quede alguna tendencia residual, sin embargo, encontramos que el rezago 8 es significativo en ambos correlogramos, indicando que no logramos remover esa componente estacional.
+Para evaluar la capacidad predictiva fuera de muestra, dividimos cronológicamente la serie en un conjunto de entrenamiento con las primeras 72 observaciones (1998 Q1 a 2015 Q4) y un conjunto de prueba con los últimos $h = 8$ trimestres (2016 Q1 a 2017 Q4), acorde con la frecuencia trimestral de los datos.
 
-La prueba de Ljung Box es reveladora, encontramos que para los lags 8, 12 y 16 los p-values son menores que el nivel de confianza a=0.05, indicando la presencia de autocorrealación residual. En las pruebas de normalidad encontramos los p-values más altos, por lo que no rechazamos que los datos sigan una distribución normal.
+```{r sec4-modelos-y-metricas, include=FALSE}
+# División cronológica conservando clase ts y frecuencia trimestral (h = 8)
+ts_trn <- window(adelaide_ts, end = c(2015, 4))
+ts_tst <- window(adelaide_ts, start = c(2016, 1))
+h_eval <- length(ts_tst)
 
-**Discusión**: ninguno de los modelos propuestos tienen resultados completamente satisfactorios, al contrastar todas las evidencias, encontramos 3 problemas que persisten:
+# Triple diferenciación estacional sobre el conjunto de entrenamiento
+ts_diff3 <- diff(ts_trn, lag = 4, differences = 3)
 
-1.  Tendencia residual: los modelos más simples como el ARIMA y el SARIMA$(0,0,0) \times (1,1,1)_4$ no logran capturar el comportamiento de la tendencia que se presenta en los últimos años.
+# Etiqueta dinámica para objetos Arima/auto.arima a partir de fit$arma = c(p,q,P,Q,s,d,D)
+etiqueta_arima <- function(fit) {
+  a <- fit$arma
+  base <- if (any(a[c(3, 4, 7)] > 0)) {
+    sprintf("SARIMA(%d,%d,%d)(%d,%d,%d)[%d]", a[1], a[6], a[2], a[3], a[7], a[4], a[5])
+  } else {
+    sprintf("ARIMA(%d,%d,%d)", a[1], a[6], a[2])
+  }
+  if ("drift" %in% names(coef(fit))) paste(base, "con deriva") else base
+}
 
-2.  Estacionalidad residual: los modelos SARIMA no logran modelar el comportamiento estacional, esto se revela a partir de los autocorrelogramas, donde encontramos picos significativos en los rezagos de ambos correlogramas.
-
-3.  Comportamiento no capturado: el modelo más sofisticado, SARIMA$(2,1,1) \times (1,1,0)_4$ , no obtuvo un buen desempeño en la prueba de Ljung-box, apuntando a que existe un comportamiento que no logra capturar.
-
-En la siguiente sección proponemos un modelo mucho más agresivo.
-
-### 4,5,6
-
-Ahora inciaremos con el proceso de predicción para la cantidad de viajes en Adelaide en años posteriores a 2017. Para ello definimos la serie de entrenamiento con las primeras 72 observaciones (primer trimestre de 1998 hasta cuarto trimestre de 2015) y una serie de prueba con los últimos 8 trimestres (2016 Y 2017). Se propone de igual manera un modelo y su expresión:
-
-- SARIMA$(0,0,0)\times(3,3,1)_4$: $(1-\Phi_1 B^4 - \Phi_2 B^8 - \Phi_3 B^{12})(1-B^4)^3X_t = (1+\Theta B^4) Z_t$
-
-```{r}
-
-### ESTE BLOQUE NO SE MUESTRA EN EL REPORTE
-
-ts_diff = diff(diff(diff(ts_trn, 4),4),4)
-
-
-h = 16
-
-## ACF y PACF (no se incluyen en el reporte pero aqui estan)
-wrap_plots(plot_acf(ts_diff, h),plot_pacf(ts_diff, h),ncol=2)
-
-## Rezagos importantes en lags estacionales
-
-# PACF: lags significativos: 4, 8 y 12 (por poco, igual se toma en cuenta). Entonces P = 3, p = 0
-# ACF : lag significativo: 4. Q = 1, q = 0
-## Al ser una serie triplemente diferenciada. D = 3 y d = 0
-```
-
-Para este modelo se realizó un proceso un tanto agresivo, ya que se aplicó una diferencia triple a la serie original dada por la expresión $Y_t = (1 - B^4)^3 X_t$. Cabe mencionar que primero se verificó si podia encontrarse un modelo decente con una sola diferencia (diferencia interanual de viajes en su respectivo trimestre) o incluso una doble diferencia. Se decidió la triple diferencia ya que nos proporcionó el mejor modelo de todos los comparados. Como resultado obtuvimos una serie estacionaria con únicamente rezagos significativos estacionales de frecuencia 4 lo cual justifica $p=0,d=0$ y $q=0$. Analizando el ACF se observó un único rezago estacional ($Q=1$), mientras que el PACF mostró tres rezagos estacionales ($P =3$). La transformación justifica $D = 3$ para la serie original de entrenamiento.
-
-Como segundo modelo utilizamos la función auto.arima en la serie de entrenamiento el cual devolvió un ajuste ARIMA(0,0,0), es decir, ruido blanco de media 562.41 y varianza 3065. Esto da como resultado como resultado 8 observaciones iguales a la media, este modelo no es comparable con el otro modelo.
-
-```{r}
-# Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
-# Opcion 2: SARIMA(0,0,0)(2,3,2)[4]
-
-ts_trn = adelaide_ts[1:72]
-ts_tst = adelaide_ts[73:80]
-
-fit = Arima(ts_trn, order = c(0,0,0), seasonal = list(order = c(3,3,1), period = 4))
-fit_auto = auto.arima(ts_trn, stepwise = F)
-
-```
-
-Como último ajuste se consideró un modelo de espacio de estados por suavización exponencial. Al existir tendencia y estacionalidad se ajustaron los cuatro posibles modelos:
-
-```{r echo=FALSE}
-
-a = ets(ts(ts_trn, frequency = 4), model = "AAA")
-b = ets(ts(ts_trn, frequency = 4), model = "MAA")
-c = ets(ts(ts_trn, frequency = 4), model = "MAM")
-d = ets(ts(ts_trn, frequency = 4), model = "MMM")
-
-df_ets <- data.frame(
-    Error = c("Aditivo", "Multiplicativo", "Multiplicativo", "Multiplicativo"),
-    Tendencia = c("Aditivo", "Aditivo", "Aditivo", "Multiplicativo"),
-    Estacionalidad = c("Aditivo", "Aditivo", "Multiplicativo", "Multiplicativo"),
-    AIC = c(AIC(a), AIC(b), AIC(c), AIC(d)),
-    BIC = c(BIC(a), BIC(b), BIC(c), BIC(d))
-  )
-
-kable(
-  df_ets,
-  caption = "Modelos ETS ajustados"
+# 1) Modelo manual propuesto sobre el conjunto de entrenamiento (D = 3)
+fit_manual <- forecast::Arima(
+  ts_trn,
+  order = c(0, 0, 0),
+  seasonal = list(order = c(3, 3, 1), period = 4)
 )
 
-## El mejor es el MAM
-fit_ets = c
+# Diagnóstico de ruido blanco en residuales recortados (sin primeras d + s*D = 12 obs.)
+res_man <- residuals(fit_manual)
+n0_man  <- fit_manual$arma[6] + fit_manual$arma[5] * fit_manual$arma[7]
+if (n0_man > 0) res_man <- res_man[-(1:n0_man)]
+k_man   <- sum(fit_manual$arma[1:4])
+lb_man  <- Box.test(res_man, lag = 12, type = "Ljung-Box", fitdf = k_man)
+
+# 2) Modelo automático mediante auto.arima() sobre ts_trn (frecuencia trimestral)
+fit_auto <- forecast::auto.arima(ts_trn, stepwise = FALSE, approximation = FALSE)
+nom_auto <- etiqueta_arima(fit_auto)
+
+# 3) Modelos de espacio de estados (ETS) con tendencia y estacionalidad
+ets_mods <- list(
+  AAA = forecast::ets(ts_trn, model = "AAA"),
+  MAA = forecast::ets(ts_trn, model = "MAA"),
+  MAM = forecast::ets(ts_trn, model = "MAM"),
+  MMM = forecast::ets(ts_trn, model = "MMM")
+)
+
+df_ets <- data.frame(
+  Error          = c("Aditivo", "Multiplicativo", "Multiplicativo", "Multiplicativo"),
+  Tendencia      = c("Aditivo", "Aditivo", "Aditivo", "Multiplicativo"),
+  Estacionalidad = c("Aditivo", "Aditivo", "Multiplicativo", "Multiplicativo"),
+  AIC            = sapply(ets_mods, AIC),
+  BIC            = sapply(ets_mods, BIC),
+  row.names      = NULL
+)
+
+idx_ets <- which.min(df_ets$AIC)
+fit_ets <- ets_mods[[idx_ets]]
+nom_ets <- paste0("ETS(", names(ets_mods)[idx_ets], ")")
+
+# Pronósticos fuera de muestra (h = 8) con intervalos al 95%
+fc_manual <- forecast::forecast(fit_manual, h = h_eval, level = 95)
+fc_auto   <- forecast::forecast(fit_auto,   h = h_eval, level = 95)
+fc_ets    <- forecast::forecast(fit_ets,    h = h_eval, level = 95)
+
+# Cálculo de métricas de error fuera de muestra y amplitud de intervalos
+calc_metricas <- function(fc, obs) {
+  y    <- as.numeric(obs)
+  yhat <- as.numeric(fc$mean)
+  err  <- y - yhat
+  li   <- as.numeric(fc$lower[, 1])
+  ls   <- as.numeric(fc$upper[, 1])
+  c(
+    RMSE      = sqrt(mean(err^2)),
+    MAE       = mean(abs(err)),
+    MAPE      = mean(abs(err / y)) * 100,
+    Ancho_IC  = mean(ls - li),
+    Cobertura = mean(y >= li & y <= ls) * 100
+  )
+}
+
+m_man  <- calc_metricas(fc_manual, ts_tst)
+m_auto <- calc_metricas(fc_auto,   ts_tst)
+m_ets  <- calc_metricas(fc_ets,    ts_tst)
+
+# Tabla 4(b): pronósticos fuera de muestra del modelo manual
+tab_4b <- data.frame(
+  Trimestre  = tail(data$Quarter, h_eval),
+  Observado  = as.numeric(ts_tst),
+  Pronostico = as.numeric(fc_manual$mean),
+  Error      = as.numeric(ts_tst) - as.numeric(fc_manual$mean),
+  LI_95      = as.numeric(fc_manual$lower[, 1]),
+  LS_95      = as.numeric(fc_manual$upper[, 1])
+)
+
+# Tabla 4(d): comparación de RMSE y precisión entre métodos
+tab_4d <- data.frame(
+  Enfoque  = c("Manual", "Automático (auto.arima)", "Espacio de estados (ETS)"),
+  Modelo   = c(etiqueta_arima(fit_manual), nom_auto, nom_ets),
+  RMSE     = c(m_man["RMSE"],     m_auto["RMSE"],     m_ets["RMSE"]),
+  MAE      = c(m_man["MAE"],      m_auto["MAE"],      m_ets["MAE"]),
+  MAPE     = c(m_man["MAPE"],     m_auto["MAPE"],     m_ets["MAPE"]),
+  Ancho_IC = c(m_man["Ancho_IC"], m_auto["Ancho_IC"], m_ets["Ancho_IC"]),
+  row.names = NULL
+)
+
+mejor_idx     <- which.min(tab_4d$RMSE)
+mejor_enfoque <- tab_4d$Enfoque[mejor_idx]
+mejor_modelo  <- tab_4d$Modelo[mejor_idx]
 ```
 
-El mejor modelo esta dado por error multiplicativo, tendencia aditiva y estacionalidad multiplicativa. Mostramos las predicciones de ambos modelos.
+#### Identificación y estimación del modelo manual en entrenamiento
 
-```{r}
+Tras explorar esquemas de una y dos diferenciaciones estacionales sobre el conjunto de entrenamiento, se aplicó una triple diferenciación estacional dada por $Y_t = (1 - B^4)^3 X_t$. Como se observa en los correlogramas de la serie transformada, los rezagos significativos se concentran exclusivamente en múltiplos de la frecuencia estacional ($s = 4$), lo que lleva a fijar $p = 0$, $d = 0$ y $q = 0$. En la ACF sobresale el rezago estacional 4 ($Q = 1$), mientras que en la PACF aparecen rezagos relevantes hasta el rezago 12 ($P = 3$).
 
-n0 = 1
-
-wrap_plots(plot_preds(fit, ts_trn, ts_tst, n0)+labs(title = "SARIMA"),
-           plot_preds(fit_ets, ts_trn, ts_tst, n0)+labs(title="ETS"),
-           ncol=1
-           )
-
+```{r sec4-acf-pacf-diff3, fig.width=8.5, fig.height=2.3, out.width="92%"}
+wrap_plots(
+  plot_acf(ts_diff3, 16)  + labs(title = expression("ACF de " * (1 - B^4)^3 * X[t])),
+  plot_pacf(ts_diff3, 16) + labs(title = expression("PACF de " * (1 - B^4)^3 * X[t])),
+  ncol = 2
+) & tema_compacto
 ```
+
+Con base en este comportamiento, se estima el modelo $\text{SARIMA}(0,0,0)\times(3,3,1)_4$, cuya expresión en términos del operador de rezago $B$ es:
+
+$$(1 - \Phi_1 B^4 - \Phi_2 B^8 - \Phi_3 B^{12})(1 - B^4)^3 X_t = (1 + \Theta_1 B^4) Z_t$$
+
+Al verificar el diagnóstico de residuales en entrenamiento (excluyendo las primeras $sD = 12$ observaciones), la prueba de Ljung-Box en el rezago $h = 12$ (con `fitdf` $= 4$) arroja un estadístico de `r round(lb_man$statistic, 2)` ($p =$ `r sprintf("%.3f", lb_man$p.value)`).
+
+#### Pronósticos fuera de muestra del modelo manual
+
+La siguiente tabla concentra los pronósticos puntuales, los errores de predicción ($e_t = X_t - \hat{X}_t$) y los intervalos de confianza al 95% obtenidos con $\text{SARIMA}(0,0,0)\times(3,3,1)_4$ sobre el conjunto de prueba. El error cuadrático medio obtenido es $\text{RMSE} =$ `r sprintf("%.2f", m_man["RMSE"])` miles de viajes (con $\text{MAE} =$ `r sprintf("%.2f", m_man["MAE"])` y una cobertura del `r sprintf("%.1f", m_man["Cobertura"])`% de los valores observados dentro de los intervalos al 95%).
+
+```{r sec4-tabla-4b}
+kbl(tab_4b, digits = 2, booktabs = TRUE, row.names = FALSE, align = "lrrrrr",
+    col.names = c("Trimestre", "Observado", "Pronóstico", "Error", "LI 95%", "LS 95%"),
+    caption = "Pronósticos fuera de muestra del modelo SARIMA(0,0,0)(3,3,1)[4] (2016 Q1--2017 Q4)") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
+```
+
+#### Comparación con `auto.arima()` y modelos de espacio de estados (ETS)
+
+Como primer método alternativo se aplicó `auto.arima()` sobre la serie de entrenamiento trimestral (`stepwise = FALSE`, `approximation = FALSE`), que seleccionó automáticamente el modelo **`r nom_auto`**.
+
+Adicionalmente, se estimaron cuatro especificaciones de suavizamiento exponencial en espacio de estados (ETS) con tendencia y estacionalidad:
+
+```{r sec4-tabla-ets}
+kbl(df_ets, digits = 2, booktabs = TRUE, row.names = FALSE, align = "lllrr",
+    caption = "Criterios de información de los modelos ETS ajustados en entrenamiento") |>
+  kable_styling(full_width = FALSE, font_size = 9,
+                latex_options = c("hold_position", "striped"))
+```
+
+De acuerdo con los criterios de información, el mejor modelo de espacio de estados es **`r nom_ets`** ($\text{AIC} =$ `r sprintf("%.2f", df_ets$AIC[idx_ets])`, $\text{BIC} =$ `r sprintf("%.2f", df_ets$BIC[idx_ets])`). La tabla y gráfica siguientes comparan el desempeño predictivo fuera de muestra de los tres enfoques.
+
+```{r sec4-tabla-4d}
+kbl(tab_4d, digits = 2, booktabs = TRUE, row.names = FALSE, align = "llrrrr",
+    col.names = c("Enfoque", "Modelo", "RMSE", "MAE", "MAPE (%)", "Ancho medio IC 95%"),
+    caption = "Comparación de desempeño predictivo fuera de muestra (h = 8)") |>
+  kable_styling(full_width = FALSE, font_size = 8.5,
+                latex_options = c("hold_position", "striped", "scale_down"))
+```
+
+```{r sec4-graf-preds, fig.width=8.5, fig.height=6.2, out.width="95%"}
+p_man <- plot_preds(fit_manual, ts_trn, ts_tst, n0 = 1) +
+  labs(title = paste("Manual:", etiqueta_arima(fit_manual)), x = "", y = "Miles de viajes")
+
+p_auto <- plot_preds(fit_auto, ts_trn, ts_tst, n0 = 1) +
+  labs(title = paste("Automático:", nom_auto), x = "", y = "Miles de viajes")
+
+p_ets <- plot_preds(fit_ets, ts_trn, ts_tst, n0 = 1) +
+  labs(title = paste("Espacio de estados:", nom_ets), x = "t", y = "Miles de viajes")
+
+(p_man / p_auto / p_ets) +
+  plot_layout(guides = "collect") &
+  tema_compacto &
+  theme(legend.position = "bottom")
+```
+
+Con base en el RMSE fuera de muestra, el menor error de predicción corresponde al enfoque **`r mejor_enfoque`** (**`r mejor_modelo`**, $\text{RMSE} =$ `r sprintf("%.2f", tab_4d$RMSE[mejor_idx])`), frente a `r sprintf("%.2f", m_man["RMSE"])` del modelo manual, `r sprintf("%.2f", m_auto["RMSE"])` de `auto.arima()` y `r sprintf("%.2f", m_ets["RMSE"])` de **`r nom_ets`**. Asimismo, conviene contrastar la amplitud media de los intervalos de predicción al 95% (`r sprintf("%.2f", m_man["Ancho_IC"])` para el modelo manual frente a `r sprintf("%.2f", m_auto["Ancho_IC"])` en `auto.arima()` y `r sprintf("%.2f", m_ets["Ancho_IC"])` en **`r nom_ets`**): debido a la triple diferenciación estacional ($D = 3$), la varianza del pronóstico del modelo manual crece con mayor rapidez conforme aumenta el horizonte, lo cual refleja mayor incertidumbre acumulada respecto a especificaciones más parsimoniosas.
