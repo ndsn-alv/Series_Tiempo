@@ -4,14 +4,15 @@ output: pdf_document
 ---
 
 ```{r setup, include=FALSE}
+
+rm(list = ls(all.names = T))
+gc()
+
 knitr::opts_chunk$set(
 	echo = FALSE,
 	message = FALSE,
 	warning = FALSE
 )
-
-rm(list = ls(all.names = T))
-gc()
 
 ### FUNCIONES
 
@@ -453,7 +454,7 @@ Para este modelo se realizó un proceso un tanto agresivo, ya que se aplicó una
 
 # Opcion 1: SARIMA(0,0,0)(3,3,1)[4]
 # Opcion 2: SARIMA(0,0,0)(2,3,2)[4]
-# Opcion 3: SARIMA(2,1,1)(2,3,1)[4]
+# Opcion 3: SARIMA(2,1,1)(2,1,1)[4]
 
 ts_trn = adelaide_ts[1:72]
 ts_tst = adelaide_ts[73:80]
